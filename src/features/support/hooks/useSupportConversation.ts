@@ -34,6 +34,8 @@ export const useSupportConversation = ({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** L'assistant du support rédige sa réponse (socket `support.typing`). */
+  const [typing, setTyping] = useState(false);
   /** Id du fil courant : posé par la création quand on part d'un nouveau chat. */
   const threadIdRef = useRef<string | null>(thread?.id ?? null);
 
@@ -41,6 +43,7 @@ export const useSupportConversation = ({
     threadIdRef.current = thread?.id ?? null;
     setMessages([]);
     setError(null);
+    setTyping(false);
 
     if (!thread) return;
     let cancelled = false;
@@ -70,16 +73,25 @@ export const useSupportConversation = ({
     const socket = socketService.getSocket();
     const onMessage = (data: { threadId?: string; message?: SupportMessage }) => {
       if (!data?.message || data.threadId !== threadIdRef.current) return;
-      if (data.message.author === "support") playChatSound();
+      if (data.message.author === "support") {
+        playChatSound();
+        setTyping(false);
+      }
       setMessages((prev) =>
         prev.some((m) => m.id === data.message!.id)
           ? prev
           : [...prev, data.message!]
       );
     };
+    const onTyping = (data: { threadId?: string; typing?: boolean }) => {
+      if (data?.threadId !== threadIdRef.current) return;
+      setTyping(!!data.typing);
+    };
     socket.on("support.message", onMessage);
+    socket.on("support.typing", onTyping);
     return () => {
       socket.off("support.message", onMessage);
+      socket.off("support.typing", onTyping);
     };
   }, []);
 
@@ -123,5 +135,5 @@ export const useSupportConversation = ({
     [userId, sending, onThreadUpdated]
   );
 
-  return { messages, loading, sending, error, send };
+  return { messages, loading, sending, error, typing, send };
 };

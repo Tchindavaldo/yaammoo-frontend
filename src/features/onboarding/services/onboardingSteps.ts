@@ -1,6 +1,6 @@
 import { getForegroundLocationMode } from "@/src/features/location/services/locationPermission";
 import { getNotificationPermissionMode } from "@/src/features/notifications/services/notificationPermission";
-import { getLocalLegalVersion } from "./onboardingStorage";
+import { hasLocalLegalAcceptance } from "./onboardingStorage";
 
 /**
  * Etapes de l'onboarding, dans l'ordre : notifications, localisation, puis
@@ -33,12 +33,12 @@ export type DeviceOnboardingState = {
 
 export const readDeviceOnboardingState =
   async (): Promise<DeviceOnboardingState> => {
-    const [legalVersion, notifications, location] = await Promise.all([
-      getLocalLegalVersion(),
+    const [legalAccepted, notifications, location] = await Promise.all([
+      hasLocalLegalAcceptance(),
       getNotificationPermissionMode(),
       getForegroundLocationMode(),
     ]);
-    return { legalAccepted: legalVersion !== null, notifications, location };
+    return { legalAccepted, notifications, location };
   };
 
 /** Etapes a afficher, une fois la session connue. */

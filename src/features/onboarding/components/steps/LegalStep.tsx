@@ -11,10 +11,11 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { savePendingAcceptance } from "@/src/features/legal/services/pendingAcceptance";
+import { showToast } from "@/src/services/globalToast";
 import { DS } from "@/src/theme/ds";
 import { dateLocale, t, useLanguage } from "@/src/i18n";
 import { useLegalDocumentPreview } from "../../hooks/useLegalDocumentPreview";
-import { setLocalLegalVersion } from "../../services/onboardingStorage";
+import { setLocalLegalAcceptance } from "../../services/onboardingStorage";
 import { OnboardingHero } from "../OnboardingHero";
 import { OnboardingLegalReader } from "../OnboardingLegalReader";
 import { OnboardingPrimaryButton, OnboardingStepFrame } from "../OnboardingStepFrame";
@@ -42,35 +43,42 @@ const fmtDate = (iso?: string | null) =>
 
 export function LegalStep({ heroHeight, onNext }: StepProps) {
   useLanguage();
-  const { document, failed, retry } = useLegalDocumentPreview();
+  const { document, failed, load } = useLegalDocumentPreview();
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [reading, setReading] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Bouton « oeil » (texte pas encore la) : chargement a la demande, un loader
+  // remplace le bouton, puis le texte s'ouvre.
+  const show = async () => {
+    if (document) {
+      setReading(true);
+      return;
+    }
+    setOpening(true);
+    const loaded = await load();
+    setOpening(false);
+    if (loaded) setReading(true);
+    else showToast(t("Impossible de charger les conditions. Vérifiez votre connexion."), "error");
+  };
+
+  // Les cases ne dependent pas du texte : sans lui (hors connexion),
+  // l'acceptation vaut pour la version en vigueur a la connexion (null).
   const accept = async () => {
-    if (!document) return;
     setBusy(true);
+    const version = document?.version ?? null;
     // Envoyee au backend a la connexion ; gardee aussi sur l'appareil pour ne
     // plus redemander les conditions a ce visiteur aux prochaines ouvertures.
     await Promise.all([
-      savePendingAcceptance(document.version),
-      setLocalLegalVersion(document.version),
+      savePendingAcceptance(version),
+      setLocalLegalAcceptance(version),
     ]);
     onNext();
   };
 
-  // Texte introuvable : on continue, l'acceptation sera demandee apres connexion.
-  const footer = failed ? (
-    <OnboardingPrimaryButton label={t("Continuer")} onPress={onNext} />
-  ) : (
-    <OnboardingPrimaryButton
-      label={t("Accepter et continuer")}
-      onPress={accept}
-      disabled={!(document && terms && privacy)}
-      busy={busy}
-    />
-  );
+  const loading = opening || (!document && !failed);
 
   return (
     <OnboardingStepFrame
@@ -88,12 +96,19 @@ export function LegalStep({ heroHeight, onNext }: StepProps) {
       kicker={t("Bienvenue sur Yaammoo")}
       title={t("Avant de commencer")}
       body={t("Lisez et acceptez nos conditions d'utilisation et notre politique de confidentialité pour utiliser Yaammoo.")}
-      footer={footer}
+      footer={
+        <OnboardingPrimaryButton
+          label={t("Accepter et continuer")}
+          onPress={accept}
+          disabled={!(terms && privacy)}
+          busy={busy}
+        />
+      }
     >
       <TouchableOpacity
         style={styles.docCard}
-        onPress={failed ? retry : () => setReading(true)}
-        disabled={!document && !failed}
+        onPress={show}
+        disabled={loading}
         activeOpacity={0.8}
         accessibilityRole="button"
       >
@@ -104,31 +119,33 @@ export function LegalStep({ heroHeight, onNext }: StepProps) {
           <Text style={styles.docTitle} numberOfLines={2}>
             {t("Conditions d'utilisation et confidentialité")}
           </Text>
-          <Text style={[styles.docMeta, failed && styles.docMetaError]} numberOfLines={2}>
+          <Text style={styles.docMeta} numberOfLines={2}>
             {document
               ? t("Version {{v}} du {{d}}", { v: document.version, d: fmtDate(document.publishedAt) })
-              : failed
-                ? t("Impossible de charger les conditions. Touchez pour réessayer.")
-                : t("Chargement…")}
+              : loading
+                ? t("Chargement…")
+                : t("Touchez l'œil pour afficher le texte.")}
           </Text>
         </View>
         {document ? (
           <View style={styles.readPill}>
             <Text style={styles.readPillText}>{t("Lire")}</Text>
           </View>
-        ) : failed ? (
-          <Ionicons name="refresh" size={18} color={DS.slate600} />
+        ) : loading ? (
+          <View style={styles.eye}>
+            <ActivityIndicator size="small" color={DS.onInk} />
+          </View>
         ) : (
-          <ActivityIndicator size="small" color={DS.accent} />
+          <View style={styles.eye} accessibilityLabel={t("Afficher les conditions")}>
+            <Ionicons name="eye-outline" size={17} color={DS.onInk} />
+          </View>
         )}
       </TouchableOpacity>
 
-      {!failed && (
-        <View style={styles.checks}>
-          <CheckRow checked={terms} onPress={() => setTerms((v) => !v)} label={t("J'accepte les conditions générales d'utilisation")} />
-          <CheckRow checked={privacy} onPress={() => setPrivacy((v) => !v)} label={t("J'ai lu la politique de confidentialité")} />
-        </View>
-      )}
+      <View style={styles.checks}>
+        <CheckRow checked={terms} onPress={() => setTerms((v) => !v)} label={t("J'accepte les conditions générales d'utilisation")} />
+        <CheckRow checked={privacy} onPress={() => setPrivacy((v) => !v)} label={t("J'ai lu la politique de confidentialité")} />
+      </View>
 
       <OnboardingLegalReader document={document} visible={reading} onClose={() => setReading(false)} />
     </OnboardingStepFrame>
@@ -166,12 +183,19 @@ const styles = StyleSheet.create({
     color: DS.muted,
     marginTop: 2,
   },
-  docMetaError: { color: DS.dangerInk },
   readPill: {
     backgroundColor: DS.welcomeInk,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 7,
+  },
+  eye: {
+    width: 36,
+    height: 32,
+    borderRadius: 999,
+    backgroundColor: DS.welcomeInk,
+    alignItems: "center",
+    justifyContent: "center",
   },
   readPillText: {
     fontFamily: "PlusJakartaSans_700Bold",

@@ -10,7 +10,8 @@ import { onNetworkRestored } from "@/src/services/network";
  * PREMIERE etape et chaque etape suivante le relance s'il a echoue
  * (`OnboardingFlow`), l'etape des conditions comprise (3 niveaux de
  * rattrapage). Echec : nouvel essai aussi au retour du reseau
- * (`onNetworkRestored`). Hors `LegalContext`, qui exige un compte.
+ * (`onNetworkRestored`), et a la demande (bouton « oeil » de l'etape).
+ * Hors `LegalContext`, qui exige un compte.
  */
 export type LegalDocumentState = {
   document: LegalDocument | null;
@@ -19,7 +20,7 @@ export type LegalDocumentState = {
 };
 
 let state: LegalDocumentState = { document: null, failed: false };
-let inflight = false;
+let current: Promise<LegalDocument | null> | null = null;
 let offRestore: (() => void) | null = null;
 const listeners = new Set<(s: LegalDocumentState) => void>();
 
@@ -28,28 +29,35 @@ const set = (next: LegalDocumentState) => {
   listeners.forEach((l) => l(state));
 };
 
-const stopWatchingNetwork = () => {
-  offRestore?.();
-  offRestore = null;
-};
-
-/** Lance le chargement (sans effet si deja charge ou en cours). */
-export const prefetchLegalDocument = () => {
-  if (state.document || inflight) return;
-  inflight = true;
+/**
+ * Charge le texte (ou rejoint le chargement en cours) et le renvoie ; null
+ * si le serveur est injoignable. Deja charge : renvoye tout de suite.
+ */
+export const loadLegalDocument = (): Promise<LegalDocument | null> => {
+  if (state.document) return Promise.resolve(state.document);
+  if (current) return current;
   if (state.failed) set({ document: null, failed: false });
-  fetchLegalDocument()
+  current = fetchLegalDocument()
     .then((document) => {
-      stopWatchingNetwork();
+      offRestore?.();
+      offRestore = null;
       set({ document, failed: false });
+      return document;
     })
     .catch(() => {
       set({ document: null, failed: true });
       if (!offRestore) offRestore = onNetworkRestored(prefetchLegalDocument);
+      return null;
     })
     .finally(() => {
-      inflight = false;
+      current = null;
     });
+  return current;
+};
+
+/** Lance le chargement sans attendre (sans effet si deja charge ou en cours). */
+export const prefetchLegalDocument = () => {
+  void loadLegalDocument();
 };
 
 export const getLegalDocumentState = () => state;

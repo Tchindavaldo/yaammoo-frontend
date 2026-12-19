@@ -1497,11 +1497,13 @@
   "Vos données": "Your data",
   "Avant de commencer": "Before you start",
   "Lisez et acceptez nos conditions d'utilisation et notre politique de confidentialité pour utiliser Yaammoo.": "Read and accept our terms of use and privacy policy to use Yaammoo.",
-  "Impossible de charger les conditions. Touchez pour réessayer.": "Could not load the terms. Tap to try again.",
   "Lire": "Read",
   "J'ai lu": "I have read it",
   "{{a}} sur {{b}}": "{{a}} of {{b}}",
   "Activez les notifications": "Turn on notifications",
   "Elles sont désactivées pour Yaammoo. Activez-les dans les réglages du téléphone pour suivre vos commandes en direct.": "They are turned off for Yaammoo. Turn them on in your phone settings to follow your orders live.",
-  "Elle est désactivée pour Yaammoo. Activez-la dans les réglages du téléphone pour voir les boutiques proches et remplir votre adresse.": "It is turned off for Yaammoo. Turn it on in your phone settings to see nearby shops and fill in your address."
+  "Elle est désactivée pour Yaammoo. Activez-la dans les réglages du téléphone pour voir les boutiques proches et remplir votre adresse.": "It is turned off for Yaammoo. Turn it on in your phone settings to see nearby shops and fill in your address.",
+  "Touchez l'œil pour afficher le texte.": "Tap the eye to show the text.",
+  "Impossible de charger les conditions. Vérifiez votre connexion.": "Couldn't load the terms. Check your connection.",
+  "Afficher les conditions": "Show the terms"
 }

@@ -55,7 +55,7 @@ avant la connexion, donc avant l'acceptation. Pas de note sous les cartes
 |---|---|---|---|
 | Notifications | permission non accordée | `ask` : `requestNotificationPermission()` ; `settings` : « Ouvrir les réglages » | `onNotificationPermissionGranted` → `app/_layout` : `setup({ prompt: false })` → `POST /user/push-token/add` ; à la connexion aussi |
 | Localisation | « Pendant l'utilisation » non accordée | `ask` : `requestForegroundLocation("nearby", { disclosed: true })` (l'étape EST la divulgation Google Play) ; `settings` : « Ouvrir les réglages » | `onForegroundLocationStatus("granted")` → `useUserLocationSync` → `POST /user/location` ; à la connexion aussi |
-| Conditions | visiteur NON connecté et aucune version acceptée sur l'appareil | 2 cases + texte chargé → `savePendingAcceptance(version)` + `onboarding_legal_version` | `LegalContext` : `applyPendingAcceptance` → `POST /legal/accept` à la connexion. Compte connecté : jamais cette étape, `LegalContext` gère |
+| Conditions | visiteur NON connecté et aucune acceptation sur l'appareil | 2 cases, TOUJOURS affichées (indépendantes du texte) → `savePendingAcceptance(version)` + `onboarding_legal_version` ; texte absent : version `null` = celle en vigueur à la connexion. Carte du texte : « Lire » s'il est chargé, sinon bouton œil → loader à sa place → chargement puis ouverture | `LegalContext` : `applyPendingAcceptance` → `POST /legal/accept` à la connexion. Compte connecté : jamais cette étape, `LegalContext` gère |
 
 Modes d'une étape d'autorisation :
 
@@ -72,8 +72,8 @@ Modes d'une étape d'autorisation :
 Autres règles :
 
 - Conditions introuvables (hors connexion) : rechargées toutes seules au retour
-  du réseau ; en attendant la carte propose « Réessayer » et le bouton devient
-  « Continuer » sans rien enregistrer ; l'étape reviendra à la prochaine ouverture.
+  du réseau, ou à la demande par le bouton œil (échec : toast). L'acceptation
+  reste possible : envoyée à la connexion pour la version en vigueur.
 - L'acceptation en attente (`legal_pending_acceptance`) ne vaut que pour le
   **premier compte** connecté sur l'appareil, puis elle est effacée. Version
   plus récente publiée entre temps : rien n'est envoyé, l'écran d'acceptation

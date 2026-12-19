@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   getLegalDocumentState,
+  loadLegalDocument,
   onLegalDocumentState,
   prefetchLegalDocument,
 } from "../services/legalDocumentPrefetch";
@@ -10,7 +11,8 @@ import {
  * public), lu dans le chargement de l'onboarding (`legalDocumentPrefetch`),
  * lance des la premiere etape : deja la en general quand l'etape s'affiche,
  * recharge tout seul au retour du reseau. Le montage de l'etape relance un
- * chargement echoue ; `retry` le relance a la main (« Touchez pour reessayer »).
+ * chargement echoue ; `load` le relance a la demande (bouton « oeil ») et
+ * renvoie le texte, ou null.
  */
 export function useLegalDocumentPreview() {
   const [state, setState] = useState(getLegalDocumentState);
@@ -25,6 +27,6 @@ export function useLegalDocumentPreview() {
   return {
     document: state.document,
     failed: state.failed && !state.document,
-    retry: prefetchLegalDocument,
+    load: loadLegalDocument,
   };
 }

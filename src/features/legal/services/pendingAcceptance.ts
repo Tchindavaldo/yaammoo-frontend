@@ -9,9 +9,13 @@ import { acceptLegal, LegalStatus } from "./legalService";
  */
 const KEY = "legal_pending_acceptance";
 
-type PendingAcceptance = { version: number; acceptedAt: string };
+/**
+ * `version` null : acceptee alors que le texte n'avait pas pu etre charge
+ * (hors connexion) ; elle vaut alors pour la version en vigueur a la connexion.
+ */
+type PendingAcceptance = { version: number | null; acceptedAt: string };
 
-export const savePendingAcceptance = (version: number) =>
+export const savePendingAcceptance = (version: number | null) =>
   AsyncStorage.setItem(
     KEY,
     JSON.stringify({ version, acceptedAt: new Date().toISOString() }),
@@ -21,7 +25,9 @@ const readPending = async (): Promise<PendingAcceptance | null> => {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    return typeof parsed?.version === "number" ? parsed : null;
+    return typeof parsed?.version === "number" || parsed?.version === null
+      ? parsed
+      : null;
   } catch {
     return null;
   }
@@ -44,12 +50,13 @@ export const applyPendingAcceptance = async (
 ): Promise<LegalStatus> => {
   const pending = await readPending();
   if (!pending) return status;
-  if (!status.mustAccept || pending.version !== status.latestVersion) {
+  const version = pending.version ?? status.latestVersion;
+  if (!status.mustAccept || version === null || version !== status.latestVersion) {
     await clearPending();
     return status;
   }
   try {
-    const next = await acceptLegal(pending.version);
+    const next = await acceptLegal(version);
     await clearPending();
     return next;
   } catch (error) {

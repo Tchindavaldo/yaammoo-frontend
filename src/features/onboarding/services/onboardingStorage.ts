@@ -23,15 +23,18 @@ export const markOnboardingHandled = () => {
 
 const LEGAL_KEY = "onboarding_legal_version";
 
-/** Version des conditions acceptee sur cet appareil (null = jamais). */
-export const getLocalLegalVersion = async (): Promise<number | null> => {
+/** Conditions deja acceptees sur cet appareil (par un visiteur). */
+export const hasLocalLegalAcceptance = async (): Promise<boolean> => {
   try {
-    const value = Number(await AsyncStorage.getItem(LEGAL_KEY));
-    return Number.isFinite(value) && value > 0 ? value : null;
+    return !!(await AsyncStorage.getItem(LEGAL_KEY));
   } catch {
-    return null;
+    return false;
   }
 };
 
-export const setLocalLegalVersion = (version: number) =>
-  AsyncStorage.setItem(LEGAL_KEY, String(version)).catch(() => {});
+/**
+ * @param version version acceptee, ou null si le texte n'avait pas pu etre
+ *   charge (l'acceptation vaut alors pour la version en vigueur).
+ */
+export const setLocalLegalAcceptance = (version: number | null) =>
+  AsyncStorage.setItem(LEGAL_KEY, String(version ?? "unknown")).catch(() => {});

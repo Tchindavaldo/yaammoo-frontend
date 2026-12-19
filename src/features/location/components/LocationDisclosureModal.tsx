@@ -2,7 +2,7 @@
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { DS } from "@/src/theme/ds";
 
@@ -15,14 +15,17 @@ import { t, useLanguage } from "@/src/i18n";
 /**
  * Écran de divulgation affiché JUSTE AVANT la popup système de localisation
  * (Android, exigence Google Play « divulgation bien visible et
- * consentement »). COPIE DÉDIÉE (R16) du dialogue centré de `LogoutModal` :
- * voile, carte blanche, pastille d'icône, deux boutons. Écarts : couleurs `DS`,
- * texte selon le contexte de la demande.
+ * consentement » ; iOS : seulement au lancement d'une course, purpose
+ * `delivery`, avant « Pendant l'utilisation » / « Toujours »).
+ * COPIE DÉDIÉE (R16) du dialogue centré de `LogoutModal` : voile, carte
+ * blanche, pastille d'icône, deux boutons (un seul sur iOS). Écarts :
+ * couleurs `DS`, texte selon le contexte de la demande.
  *
  * `<Modal>` (et non une carte à la racine) : la demande peut venir d'une sheet
  * déjà ouverte en `<Modal>` (adresse de livraison), qu'une simple vue
  * resterait sous. Monté une seule fois à la racine (`app/_layout.tsx`), il
- * répond aux demandes de `requestForegroundLocation`.
+ * répond aux demandes de `requestForegroundLocation` et de
+ * `confirmDeliveryLocation`.
  */
 
 type Disclosure = {
@@ -62,13 +65,24 @@ const DISCLOSURES: Record<LocationPurpose, Disclosure> = {
       return t("Partage de votre position pendant la livraison");
     },
     get message() {
-      return t("Pendant vos courses, Yaammoo collecte votre position, y compris quand l'application est en arrière-plan ou l'écran éteint, et la partage en temps réel avec le client pour qu'il suive sa commande. Une notification reste affichée tant que le partage est actif ; il s'arrête à la fin de la course.");
+      // iOS : pas de notification permanente mais l'indicateur de position,
+      // et une 2e question système possible (« Toujours »).
+      return Platform.OS === "ios"
+        ? t("Pendant vos courses, Yaammoo collecte votre position, y compris quand l'application est en arrière-plan ou l'écran éteint, et la partage en temps réel avec le client pour qu'il suive sa commande. L'indicateur de localisation reste affiché tant que le partage est actif ; il s'arrête à la fin de la course. iOS peut ensuite vous demander si Yaammoo peut utiliser votre position même quand vous ne l'utilisez pas : c'est ce qui garde le suivi actif pendant toute la course.")
+        : t("Pendant vos courses, Yaammoo collecte votre position, y compris quand l'application est en arrière-plan ou l'écran éteint, et la partage en temps réel avec le client pour qu'il suive sa commande. Une notification reste affichée tant que le partage est actif ; il s'arrête à la fin de la course.");
     },
   },
 };
 
 const settingsNote = (): string =>
   t("Vous pourrez changer ce choix à tout moment dans les réglages du téléphone.");
+
+/**
+ * iOS (App Review 5.1.1(iv)) : après un message d'information, l'utilisateur
+ * doit TOUJOURS arriver à la popup système, qui porte elle-même le refus.
+ * Pas de « Non merci » sur iOS ; Android (Google Play) le garde.
+ */
+const CAN_DECLINE = Platform.OS === "android";
 
 export const LocationDisclosureModal = () => {
   useLanguage();
@@ -119,17 +133,19 @@ export const LocationDisclosureModal = () => {
             <Text style={styles.note}>{settingsNote()}</Text>
 
             <View style={styles.actions}>
-              <Pressable
-                onPress={() => answer(false)}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.btn,
-                  styles.btnLater,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.btnLaterText}>{t("Non merci")}</Text>
-              </Pressable>
+              {CAN_DECLINE && (
+                <Pressable
+                  onPress={() => answer(false)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.btn,
+                    styles.btnLater,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.btnLaterText}>{t("Non merci")}</Text>
+                </Pressable>
+              )}
               <Pressable
                 onPress={() => answer(true)}
                 accessibilityRole="button"

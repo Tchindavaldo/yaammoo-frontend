@@ -14,6 +14,10 @@ import { getNotificationRoute } from "../utils/notificationRouting";
 import { auth } from "@/src/services/firebase";
 import { setPendingPushTap } from "../services/pendingPushTap";
 import { getDeviceId } from "../services/deviceId";
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+} from "../services/notificationPermission";
 import { t, useLanguage } from "@/src/i18n";
 
 Notifications.setNotificationHandler({
@@ -108,27 +112,19 @@ export const useNotificationSetup = () => {
     };
   }, [router]);
 
-  const registerForPushNotificationsAsync = async () => {
+  /**
+   * @param prompt false = aucune popup systeme : le jeton n'est lu que si la
+   *   permission est deja accordee (onboarding passe, voir `setup`).
+   */
+  const registerForPushNotificationsAsync = async (prompt: boolean) => {
     if (!Device.isDevice && Platform.OS !== "android") {
       console.log("Must use physical device for Push Notifications");
       return null;
     }
 
-    // Android 13+ : demander la permission POST_NOTIFICATIONS native
-    if (Platform.OS === "android") {
-      try {
-        const { PermissionsAndroid } = await import("react-native");
-        await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-      } catch (e) {
-        console.warn("POST_NOTIFICATIONS permission request failed:", (e as Error).message);
-      }
-    }
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== "granted") {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
+    const finalStatus = prompt
+      ? await requestNotificationPermission()
+      : (await getNotificationPermission()).status;
     if (finalStatus !== "granted") {
       console.log("Failed to get push token for push notification!");
       return null;
@@ -220,8 +216,16 @@ export const useNotificationSetup = () => {
     await storage.set("user_data", updated);
   };
 
-  const setup = async () => {
+  /**
+   * Jeton push de l'appareil → base (`POST /user/push-token/add`).
+   * @param opts.prompt popup systeme autorisee si la permission n'est pas
+   *   encore tranchee. Par defaut : oui (switch des Settings, comptes
+   *   « legacy ») ; non a la connexion apres l'onboarding, qui a deja pose la
+   *   question (le choix « Plus tard » est respecte).
+   */
+  const setup = async (opts: { prompt?: boolean } = {}) => {
     if (!userData) return;
+    const prompt = opts.prompt ?? true;
 
     // Tenter de renvoyer un token précédemment échoué
     const unsentToken = await storage.get("unsentFcmToken");
@@ -234,7 +238,7 @@ export const useNotificationSetup = () => {
       }
     }
 
-    const token = await registerForPushNotificationsAsync();
+    const token = await registerForPushNotificationsAsync(prompt);
     if (!token) return;
 
     const existing = ((userData as any).pushTokens as Array<{ token: string; deviceId: string }> | undefined) || [];

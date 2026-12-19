@@ -1,0 +1,193 @@
+"use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
+// Etape « Conditions » (la premiere) : lecture des conditions d'utilisation
+// et de la politique de confidentialite, deux cases, puis « Accepter ».
+// Personne n'est connecte : l'acceptation est gardee sur l'appareil
+// (`savePendingAcceptance`) et envoyee au backend par `LegalContext` a la
+// premiere connexion. Sans texte (hors connexion) : l'etape se passe et
+// l'ecran d'acceptation habituel s'affichera apres la connexion.
+import { Ionicons } from "@expo/vector-icons";
+import React, { useState } from "react";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { savePendingAcceptance } from "@/src/features/legal/services/pendingAcceptance";
+import { DS } from "@/src/theme/ds";
+import { dateLocale, t, useLanguage } from "@/src/i18n";
+import { useLegalDocumentPreview } from "../../hooks/useLegalDocumentPreview";
+import { OnboardingHero } from "../OnboardingHero";
+import { OnboardingLegalReader } from "../OnboardingLegalReader";
+import { OnboardingPrimaryButton, OnboardingStepFrame } from "../OnboardingStepFrame";
+import { StepProps } from "./stepProps";
+
+function CheckRow({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
+  return (
+    <TouchableOpacity
+      style={styles.checkRow}
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+    >
+      <View style={[styles.box, checked && styles.boxOn]}>
+        {checked && <Ionicons name="checkmark" size={14} color={DS.onInk} />}
+      </View>
+      <Text style={styles.checkLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+const fmtDate = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleDateString(dateLocale(), { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+
+export function LegalStep({ heroHeight, onNext }: StepProps) {
+  useLanguage();
+  const { document, failed, retry } = useLegalDocumentPreview();
+  const [terms, setTerms] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const accept = async () => {
+    if (!document) return;
+    setBusy(true);
+    await savePendingAcceptance(document.version);
+    onNext();
+  };
+
+  // Texte introuvable : on continue, l'acceptation sera demandee apres connexion.
+  const footer = failed ? (
+    <OnboardingPrimaryButton label={t("Continuer")} onPress={onNext} />
+  ) : (
+    <OnboardingPrimaryButton
+      label={t("Accepter et continuer")}
+      onPress={accept}
+      disabled={!(document && terms && privacy)}
+      busy={busy}
+    />
+  );
+
+  return (
+    <OnboardingStepFrame
+      hero={
+        <OnboardingHero
+          height={heroHeight}
+          icon="document-text"
+          badge="checkmark"
+          chips={[
+            { icon: "reader-outline", label: t("Conditions d'utilisation"), caption: t("Vos droits et les nôtres") },
+            { icon: "lock-closed", label: t("Confidentialité"), caption: t("Vos données") },
+          ]}
+        />
+      }
+      kicker={t("Bienvenue sur Yaammoo")}
+      title={t("Avant de commencer")}
+      body={t("Lisez et acceptez nos conditions d'utilisation et notre politique de confidentialité pour utiliser Yaammoo.")}
+      footer={footer}
+    >
+      <TouchableOpacity
+        style={styles.docCard}
+        onPress={failed ? retry : () => setReading(true)}
+        disabled={!document && !failed}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+      >
+        <View style={styles.docIcon}>
+          <Ionicons name="document-text-outline" size={18} color={DS.accent} />
+        </View>
+        <View style={styles.docText}>
+          <Text style={styles.docTitle} numberOfLines={2}>
+            {t("Conditions d'utilisation et confidentialité")}
+          </Text>
+          <Text style={[styles.docMeta, failed && styles.docMetaError]} numberOfLines={2}>
+            {document
+              ? t("Version {{v}} du {{d}}", { v: document.version, d: fmtDate(document.publishedAt) })
+              : failed
+                ? t("Impossible de charger les conditions. Touchez pour réessayer.")
+                : t("Chargement…")}
+          </Text>
+        </View>
+        {document ? (
+          <View style={styles.readPill}>
+            <Text style={styles.readPillText}>{t("Lire")}</Text>
+          </View>
+        ) : failed ? (
+          <Ionicons name="refresh" size={18} color={DS.slate600} />
+        ) : (
+          <ActivityIndicator size="small" color={DS.accent} />
+        )}
+      </TouchableOpacity>
+
+      {!failed && (
+        <View style={styles.checks}>
+          <CheckRow checked={terms} onPress={() => setTerms((v) => !v)} label={t("J'accepte les conditions générales d'utilisation")} />
+          <CheckRow checked={privacy} onPress={() => setPrivacy((v) => !v)} label={t("J'ai lu la politique de confidentialité")} />
+        </View>
+      )}
+
+      <OnboardingLegalReader document={document} visible={reading} onClose={() => setReading(false)} />
+    </OnboardingStepFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  docCard: {
+    marginTop: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: DS.welcomeCard,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+  },
+  docIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: DS.accentWash,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  docText: { flex: 1 },
+  docTitle: {
+    fontFamily: "PlusJakartaSans_700Bold",
+    fontSize: 14,
+    color: DS.welcomeInk,
+  },
+  docMeta: {
+    fontFamily: "PlusJakartaSans_500Medium",
+    fontSize: 12,
+    color: DS.muted,
+    marginTop: 2,
+  },
+  docMetaError: { color: DS.dangerInk },
+  readPill: {
+    backgroundColor: DS.welcomeInk,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  readPillText: {
+    fontFamily: "PlusJakartaSans_700Bold",
+    fontSize: 12.5,
+    color: DS.onInk,
+  },
+  checks: { marginTop: 16, gap: 14, paddingHorizontal: 4 },
+  checkRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  box: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: DS.slate300,
+    backgroundColor: DS.bg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  boxOn: { backgroundColor: DS.accent, borderColor: DS.accent },
+  checkLabel: {
+    flex: 1,
+    fontFamily: "PlusJakartaSans_600SemiBold",
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: DS.text2,
+  },
+});

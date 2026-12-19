@@ -3,73 +3,45 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import { useCallback, useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
-import { requestBackgroundPrompt } from "../services/backgroundPrompt";
 import {
+  markNearbyLocationAsked,
   onForegroundLocationStatus,
   requestForegroundLocation,
+  wasNearbyLocationAsked,
 } from "../services/locationPermission";
 import {
   LocationSource,
   userLocationService,
 } from "../services/userLocationService";
 import {
-  startBackgroundLocation,
   stopBackgroundLocation,
   stopLegacyUserTracking,
-  userBackgroundSupported,
 } from "../tasks/backgroundLocationTask";
 import { buildLocationPayload } from "../utils/buildLocationPayload";
+import { permissionsHandledByOnboarding } from "@/src/features/onboarding/services/onboardingStorage";
 import { useLanguage } from "@/src/i18n";
 
 /** Dernier envoi réussi (ms), partagé entre sessions. */
 const LAST_SENT_KEY = "user_location_last_sent";
 /** Écart minimal entre deux captures hors connexion (ouverture, premier plan). */
 const MIN_INTERVAL_MS = 30 * 60 * 1000;
-/**
- * La permission « Pendant l'utilisation » n'est proposée automatiquement
- * qu'une fois à la connexion ; ensuite seulement via le bandeau du home
- * (`useLocationAccess`), à l'initiative de l'utilisateur.
- */
-const FG_ASKED_KEY = "user_location_fg_asked";
-/** La permission « Toujours » n'est proposée qu'une fois, jamais redemandée. */
-const BG_ASKED_KEY = "user_location_bg_asked";
 
 /**
- * Suivi app fermée (iOS seulement) : permission « Toujours » demandée une
- * seule fois (après celle « Pendant l'utilisation »), précédée d'un écran
- * d'information (`BackgroundLocationPromptCard`) : « Plus tard » n'ouvre pas
- * la popup système et n'est jamais reproposé. Puis tâche arrière-plan lancée.
- * Relancée à chaque connexion si déjà accordée (idempotent).
- * Android : plus de « Toujours » (refusée par Google Play) ; un suivi lancé
- * par une version antérieure est arrêté.
+ * Popup « Pendant l'utilisation » à la connexion : seulement pour un compte
+ * « legacy » qui ne l'a jamais vue. Après l'onboarding (étape Localisation),
+ * plus aucune popup : la position est simplement envoyée si elle est accordée.
  */
-const ensureBackgroundTracking = async () => {
-  if (!userBackgroundSupported) {
-    await stopLegacyUserTracking();
-    return;
-  }
-  const current = await Location.getBackgroundPermissionsAsync();
-  let status = current.status;
-  if (
-    status !== "granted" &&
-    current.canAskAgain &&
-    !(await AsyncStorage.getItem(BG_ASKED_KEY))
-  ) {
-    await AsyncStorage.setItem(BG_ASKED_KEY, "1");
-    if (await requestBackgroundPrompt()) {
-      status = (await Location.requestBackgroundPermissionsAsync()).status;
-    }
-  }
-  if (status === "granted") await startBackgroundLocation();
-};
+const mayPromptAtLogin = async () =>
+  !(await permissionsHandledByOnboarding()) && !(await wasNearbyLocationAsked());
 
 /**
  * Position de l'utilisateur, envoyée au backend :
- * - à la connexion (`capture("login")`, appelée après la permission
- *   notifications) : la permission de localisation est demandée à ce moment,
- *   une seule fois, précédée de l'écran de divulgation (Android) — un refus
- *   n'est jamais redemandé. Puis la permission « Toujours » (iOS, suivi app
- *   fermée, voir `backgroundLocationTask`) ;
+ * - à la connexion (`capture("login")`, appelée après la synchro des
+ *   notifications) : la permission a déjà été proposée par l'onboarding, la
+ *   position accordée est envoyée (`POST /user/location`) ; compte « legacy »
+ *   jamais sollicité : demande unique, précédée de l'écran de divulgation
+ *   (Android). Plus jamais de « Toujours » ici : le suivi continu n'existe que
+ *   pendant une course du livreur (`confirmDeliveryLocation`) ;
  * - au retour au premier plan, au plus toutes les 30 min.
  *
  * Silencieux : ni loader ni toast, un échec (GPS lent, hors ligne) n'interrompt
@@ -89,30 +61,30 @@ export const useUserLocationSync = (isSignedIn: boolean) => {
         if (last && Date.now() - last < MIN_INTERVAL_MS) return;
       }
 
+      // Suivi continu d'une ancienne version (« Toujours ») : arrêté.
+      if (source === "login") {
+        await stopLegacyUserTracking().catch(() => {});
+      }
+
       let { status } = await Location.getForegroundPermissionsAsync();
-      // Demandée seulement à la connexion, une seule fois.
+      // Compte « legacy » : demandée à la connexion, une seule fois.
       if (
         status === "undetermined" &&
         source === "login" &&
-        !(await AsyncStorage.getItem(FG_ASKED_KEY))
+        (await mayPromptAtLogin())
       ) {
-        await AsyncStorage.setItem(FG_ASKED_KEY, "1");
+        await markNearbyLocationAsked();
         status = await requestForegroundLocation("nearby");
       }
       if (status !== "granted") return;
 
-      try {
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        await userLocationService.send(
-          await buildLocationPayload(position, source),
-        );
-        await AsyncStorage.setItem(LAST_SENT_KEY, String(Date.now()));
-      } finally {
-        // Après la capture : la popup « Toujours » ne retarde pas l'envoi.
-        if (source === "login") await ensureBackgroundTracking();
-      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      await userLocationService.send(
+        await buildLocationPayload(position, source),
+      );
+      await AsyncStorage.setItem(LAST_SENT_KEY, String(Date.now()));
     } catch (error) {
       console.warn("Capture de localisation impossible:", error);
     } finally {
@@ -138,7 +110,7 @@ export const useUserLocationSync = (isSignedIn: boolean) => {
     });
   }, [isSignedIn, capture]);
 
-  // Déconnexion (connecté → non connecté) : fin du suivi app fermée. Pas au
+  // Déconnexion (connecté → non connecté) : fin du suivi (course en cours). Pas au
   // démarrage, où `isSignedIn` vaut false le temps de charger la session.
   const wasSignedIn = useRef(false);
   useEffect(() => {

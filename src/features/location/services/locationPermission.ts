@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import { Platform } from "react-native";
 
@@ -9,9 +10,12 @@ import { Platform } from "react-native";
  * (`LocationDisclosureModal`, monté une fois à la racine), exigé par Google
  * Play (« Obligation de divulgation bien visible et de consentement ») : quelle
  * donnée, pourquoi, avec qui elle est partagée, puis un choix explicite.
- * iOS : la popup système affiche déjà le texte d'usage d'`app.json`.
+ * iOS : la popup système affiche déjà le texte d'usage d'`app.json` ; l'écran
+ * n'y sert qu'au lancement d'une course (`confirmDeliveryLocation`).
+ * Premier lancement : l'étape « Localisation » de l'onboarding EST la
+ * divulgation (option `disclosed`).
  *
- * Même principe que `backgroundPrompt` : un émetteur minimal, sans état partagé.
+ * Un émetteur minimal, sans état partagé.
  */
 
 /** Contexte de la demande : choisit le texte de l'écran de divulgation. */
@@ -44,8 +48,10 @@ export const onLocationDisclosureRequest = (l: Listener) => {
  * Affiche l'écran de divulgation et attend le choix.
  * @returns true = « Continuer » (la popup système suit), false = « Non merci ».
  *   Sans écran monté, true : la popup part comme avant.
+ * Exporté pour le lancement d'une course (`confirmDeliveryLocation`), seul
+ * cas où l'écran s'affiche aussi sur iOS.
  */
-const requestDisclosure = (purpose: LocationPurpose): Promise<boolean> => {
+export const requestDisclosure = (purpose: LocationPurpose): Promise<boolean> => {
   if (pending) return pending;
   const current = listener;
   if (!current) return Promise.resolve(true);
@@ -76,14 +82,32 @@ export const onForegroundLocationStatus = (l: StatusListener) => {
   };
 };
 
+/** Prévient les abonnés d'un nouveau statut (après une demande). */
+export const notifyForegroundLocationStatus = (
+  status: Location.PermissionStatus,
+) => statusListeners.forEach((l) => l(status));
+
+type AskOptions = {
+  /**
+   * L'appelant a déjà affiché sa propre divulgation (étape « Localisation »
+   * de l'onboarding) : la popup système part directement.
+   */
+  disclosed?: boolean;
+};
+
 const askForeground = async (
   purpose: LocationPurpose,
+  { disclosed = false }: AskOptions,
 ): Promise<Location.PermissionStatus> => {
   const current = await Location.getForegroundPermissionsAsync();
   if (current.status === "granted" || !current.canAskAgain) {
     return current.status;
   }
-  if (Platform.OS === "android" && !(await requestDisclosure(purpose))) {
+  if (
+    Platform.OS === "android" &&
+    !disclosed &&
+    !(await requestDisclosure(purpose))
+  ) {
     return current.status;
   }
   return (await Location.requestForegroundPermissionsAsync()).status;
@@ -91,13 +115,39 @@ const askForeground = async (
 
 /**
  * Demande la permission si l'OS peut encore afficher sa popup, précédée sur
- * Android de l'écran de divulgation. Déjà accordée ou refusée définitivement :
- * aucun écran, statut renvoyé tel quel.
+ * Android de l'écran de divulgation (sauf `disclosed`). Déjà accordée ou
+ * refusée définitivement : aucun écran, statut renvoyé tel quel.
  */
 export const requestForegroundLocation = async (
   purpose: LocationPurpose,
+  options: AskOptions = {},
 ): Promise<Location.PermissionStatus> => {
-  const status = await askForeground(purpose);
-  statusListeners.forEach((l) => l(status));
+  const status = await askForeground(purpose, options);
+  notifyForegroundLocationStatus(status);
   return status;
 };
+
+/** L'OS peut-il encore afficher sa popup « Pendant l'utilisation » ? */
+export const canAskForegroundLocation = async () => {
+  if (Platform.OS === "web") return false;
+  try {
+    const { status, canAskAgain } =
+      await Location.getForegroundPermissionsAsync();
+    return status !== "granted" && canAskAgain;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Proposition automatique de la position « boutiques proches » déjà faite
+ * (onboarding, ou connexion pour un compte « legacy ») : jamais reproposée
+ * automatiquement, seulement via le bandeau du home (`useLocationAccess`).
+ */
+const NEARBY_ASKED_KEY = "user_location_fg_asked";
+
+export const wasNearbyLocationAsked = async () =>
+  !!(await AsyncStorage.getItem(NEARBY_ASKED_KEY).catch(() => null));
+
+export const markNearbyLocationAsked = () =>
+  AsyncStorage.setItem(NEARBY_ASKED_KEY, "1").catch(() => {});

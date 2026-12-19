@@ -28,7 +28,10 @@ Rôle dérivé de `userData.isDriver` (← `driverId`).
 (`useDeliveryTrackingSync`) passe la tâche de localisation en **mode livraison**
 (position toutes les ~10 s → `POST /driver/location` → socket
 `driverLocationUpdated` au client). « Lancer » le démarre, « Terminer » de la
-dernière course l'arrête. Détail : [user-location.md](./user-location.md)
+dernière course l'arrête. **Permission** : demandée au tap « Lancer »
+(`updateStatus` → `confirmDeliveryLocation()`, avant l'appel API) : écran de
+partage de position puis popup système, iOS et Android ; seul moment où le
+suivi GPS continu est demandé. Détail : [user-location.md](./user-location.md)
 § Mode livraison ; côté client, onglet « Suivi » ([orders-client.md](./orders-client.md)).
 
 ## Délégation (côté marchand)

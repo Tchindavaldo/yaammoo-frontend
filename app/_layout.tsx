@@ -34,13 +34,13 @@ import { useAnalytics } from "@/src/services/analytics/useAnalytics";
 import { useOtaUpdates } from "@/src/services/useOtaUpdates";
 import { useNotificationSetup } from "@/src/features/notifications/hooks/useNotificationSetup";
 import { useUserLocationSync } from "@/src/features/location/hooks/useUserLocationSync";
+import { permissionsHandledByOnboarding } from "@/src/features/onboarding/services/onboardingStorage";
 import { useEffect, useRef, useState } from "react";
 import * as SplashScreen from "expo-splash-screen";
 import { isSplashHidden, onSplashHidden, rearmSplash } from "@/src/hooks/useHideSplash";
 import { OfflineBanner } from "@/src/components/OfflineBanner";
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
 import { OtaUpdateCard } from "@/src/features/appVersion/components/OtaUpdateCard";
-import { BackgroundLocationPromptCard } from "@/src/features/location/components/BackgroundLocationPromptCard";
 import { LocationDisclosureModal } from "@/src/features/location/components/LocationDisclosureModal";
 import { initSentry, wrapWithSentry } from "@/src/services/sentry";
 import { setupHttp } from "@/src/api/setupHttp";
@@ -173,7 +173,11 @@ function AppContent() {
       // la permission n'etait plus jamais demandee.
       const t = setTimeout(() => {
         notifSetupUid.current = user.uid;
-        setupNotifications()
+        // Apres l'onboarding (premier lancement), les autorisations ont deja
+        // ete proposees : la connexion ne fait que SYNCHRONISER (jeton push,
+        // position) sans rouvrir de popup systeme.
+        permissionsHandledByOnboarding()
+          .then((handled) => setupNotifications({ prompt: !handled }))
           .catch((error) => {
             console.error("Erreur lors de l'initialisation des notifications:", error);
           })
@@ -287,9 +291,6 @@ function RootLayout() {
                               visible quel que soit l'ecran affiche. */}
                           <OfflineBanner />
                           <OtaUpdateCard />
-                          {/* Information avant la popup « Toujours »
-                              (localisation arrière-plan, iOS). */}
-                          <BackgroundLocationPromptCard />
                           {/* Divulgation avant toute popup de localisation
                               (Android, Google Play). */}
                           <LocationDisclosureModal />

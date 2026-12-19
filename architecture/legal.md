@@ -11,7 +11,9 @@ backend depuis la base (`GET /legal/current`, migration 077).
   à chaque ouverture tant qu'un visiteur ne les a pas acceptées sur l'appareil,
   clé `onboarding_legal_version`) lit `GET /legal/current` (public) et garde
   l'acceptation sur l'appareil (`services/pendingAcceptance.ts`, clé
-  `legal_pending_acceptance` : version + date). À la connexion du premier compte, `LegalContext` l'envoie
+  `legal_pending_acceptance` : version + date ; version `null` si le texte n'a
+  pas pu être chargé, elle vaut alors pour `latestVersion`). À la connexion du
+  premier compte, `LegalContext` l'envoie
   (`applyPendingAcceptance` → `POST /legal/accept`) AVANT de publier le statut :
   l'écran bloquant ne s'affiche pas. Version différente de celle en vigueur ou
   déjà acceptée : attente effacée, rien n'est envoyé.

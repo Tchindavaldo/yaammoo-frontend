@@ -1,35 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  fetchLegalDocument,
-  LegalDocument,
-} from "@/src/features/legal/services/legalService";
+  getLegalDocumentState,
+  onLegalDocumentState,
+  prefetchLegalDocument,
+} from "../services/legalDocumentPrefetch";
 
 /**
  * Texte des conditions en vigueur AVANT connexion (`GET /legal/current` est
- * public). Hors `LegalContext`, qui n'existe que pour un compte connecte.
- * `retry` relance apres un echec (hors connexion, serveur qui demarre).
+ * public), lu dans le chargement de l'onboarding (`legalDocumentPrefetch`),
+ * lance des la premiere etape : deja la en general quand l'etape s'affiche,
+ * recharge tout seul au retour du reseau. Le montage de l'etape relance un
+ * chargement echoue ; `retry` le relance a la main (« Touchez pour reessayer »).
  */
 export function useLegalDocumentPreview() {
-  const [document, setDocument] = useState<LegalDocument | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState(getLegalDocumentState);
 
   useEffect(() => {
-    let cancelled = false;
-    setFailed(false);
-    fetchLegalDocument()
-      .then((doc) => {
-        if (!cancelled) setDocument(doc);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
+    const off = onLegalDocumentState(setState);
+    // Pas encore lance (ou echoue avant le montage) : maintenant.
+    prefetchLegalDocument();
+    return off;
+  }, []);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  return { document, failed: failed && !document, retry };
+  return {
+    document: state.document,
+    failed: state.failed && !state.document,
+    retry: prefetchLegalDocument,
+  };
 }

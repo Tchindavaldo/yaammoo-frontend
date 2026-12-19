@@ -18,7 +18,6 @@ import { OnboardingHero } from "../OnboardingHero";
 import {
   OnboardingInfoCard,
   OnboardingInfoRow,
-  OnboardingNote,
   OnboardingPrimaryButton,
   OnboardingSecondaryButton,
   OnboardingStepFrame,
@@ -94,9 +93,6 @@ export function NotificationsStep({ heroHeight, onNext, mode, canSkip }: StepPro
           text={t("Offres et nouveautés des boutiques près de chez vous.")}
         />
       </OnboardingInfoCard>
-      {!fromSettings && (
-        <OnboardingNote text={t("Vous pourrez changer ce choix à tout moment dans les réglages du téléphone.")} />
-      )}
     </OnboardingStepFrame>
   );
 }

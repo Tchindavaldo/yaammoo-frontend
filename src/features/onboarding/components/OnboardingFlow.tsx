@@ -7,6 +7,8 @@ import { Animated, Dimensions, Easing, Platform, StyleSheet, Text, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
+import { onSplashHidden } from "@/src/hooks/useHideSplash";
+import { prefetchLegalDocument } from "../services/legalDocumentPrefetch";
 import { OnboardingStep, OnboardingStepId } from "../services/onboardingSteps";
 import { OnboardingBackdrop } from "./OnboardingBackdrop";
 import { LegalStep } from "./steps/LegalStep";
@@ -66,6 +68,19 @@ export function OnboardingFlow({
   const shift = useRef(new Animated.Value(1)).current;
   // Une transition a la fois (double tap pendant l'animation ignore).
   const moving = useRef(false);
+
+  // Texte des conditions (etape en dernier) : charge des la PREMIERE etape,
+  // puis retente a chaque etape suivante s'il n'est toujours pas la (3 niveaux
+  // de rattrapage, la derniere etant celle des conditions elle-meme). Jamais
+  // sous le splash, qui ne fait aucune requete de plus qu'avant.
+  const needsLegal = steps.some((s) => s.id === "legal");
+  useEffect(() => {
+    if (!needsLegal) return;
+    const off = onSplashHidden(prefetchLegalDocument);
+    return () => {
+      off();
+    };
+  }, [index, needsLegal]);
 
   // Entree de l'etape courante (premiere etape comprise).
   useEffect(() => {

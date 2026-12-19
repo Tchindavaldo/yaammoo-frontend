@@ -19,7 +19,6 @@ import { OnboardingHero } from "../OnboardingHero";
 import {
   OnboardingInfoCard,
   OnboardingInfoRow,
-  OnboardingNote,
   OnboardingPrimaryButton,
   OnboardingSecondaryButton,
   OnboardingStepFrame,
@@ -93,9 +92,6 @@ export function LocationStep({ heroHeight, onNext, mode, canSkip }: StepProps) {
           text={t("Elle est enregistrée sur nos serveurs et n'est pas collectée quand l'application est fermée.")}
         />
       </OnboardingInfoCard>
-      {!fromSettings && (
-        <OnboardingNote text={t("Vous pourrez changer ce choix à tout moment dans les réglages du téléphone.")} />
-      )}
     </OnboardingStepFrame>
   );
 }

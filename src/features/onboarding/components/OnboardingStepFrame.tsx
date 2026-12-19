@@ -77,11 +77,6 @@ export function OnboardingInfoCard({ children }: { children: React.ReactNode }) 
   return <View style={styles.infoCard}>{children}</View>;
 }
 
-/** Note discrete sous la carte (choix modifiable plus tard). */
-export function OnboardingNote({ text }: { text: string }) {
-  return <Text style={styles.note}>{text}</Text>;
-}
-
 /** Bouton principal : la pilule noire du bouton de connexion de l'accueil. */
 export function OnboardingPrimaryButton({
   label,
@@ -199,13 +194,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: DS.text2,
     paddingTop: 5,
-  },
-  note: {
-    fontFamily: "PlusJakartaSans_500Medium",
-    fontSize: 12,
-    lineHeight: 17,
-    color: DS.muted,
-    marginTop: 12,
   },
   footer: {
     paddingHorizontal: 30,

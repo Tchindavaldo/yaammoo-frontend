@@ -1,10 +1,12 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
-// Etape « Conditions » (la premiere, visiteur non connecte seulement) :
+// Etape « Conditions » (la DERNIERE, visiteur non connecte seulement) :
 // lecture des conditions d'utilisation et de la politique de confidentialite,
 // deux cases, puis « Accepter ». Personne n'est connecte : l'acceptation est
 // gardee sur l'appareil (`savePendingAcceptance`) et envoyee au backend par
-// `LegalContext` a la premiere connexion. Sans texte (hors connexion) :
-// l'etape se passe et reviendra a la prochaine ouverture.
+// `LegalContext` a la premiere connexion. Le texte se charge des la premiere
+// etape (`legalDocumentPrefetch`), est retente a chaque etape et au retour du
+// reseau ; toujours absent : l'etape se passe et reviendra a la prochaine
+// ouverture.
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";

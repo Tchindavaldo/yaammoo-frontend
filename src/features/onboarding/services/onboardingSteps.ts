@@ -3,8 +3,11 @@ import { getNotificationPermissionMode } from "@/src/features/notifications/serv
 import { getLocalLegalVersion } from "./onboardingStorage";
 
 /**
- * Etapes de l'onboarding, dans l'ordre : conditions d'abord (avant toute
- * collecte), puis notifications, puis localisation.
+ * Etapes de l'onboarding, dans l'ordre : notifications, localisation, puis
+ * conditions EN DERNIER (leur texte, charge des la premiere etape par
+ * `legalDocumentPrefetch`, a le temps d'arriver pendant les deux autres).
+ * Aucune donnee n'est envoyee au backend avant la connexion, donc avant
+ * l'acceptation.
  *
  * Recalculees a CHAQUE ouverture de l'app : toute autorisation non accordee
  * fait revenir son etape (jamais un rappel sur le home).
@@ -44,8 +47,8 @@ export const buildOnboardingSteps = (
   signedIn: boolean,
 ): OnboardingStep[] => {
   const steps: OnboardingStep[] = [];
-  if (!signedIn && !device.legalAccepted) steps.push({ id: "legal", mode: "ask" });
   if (device.notifications) steps.push({ id: "notifications", mode: device.notifications });
   if (device.location) steps.push({ id: "location", mode: device.location });
+  if (!signedIn && !device.legalAccepted) steps.push({ id: "legal", mode: "ask" });
   return steps;
 };

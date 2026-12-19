@@ -23,7 +23,8 @@ Maquettes : canvas « Yaammoo — Design », page **Onboarding** (R25).
 | `components/steps/LegalStep.tsx` · `NotificationsStep.tsx` · `LocationStep.tsx` | Les trois étapes (`mode` : `ask` ou `settings`) |
 | `hooks/useOnboardingGate.ts` | `loading` / `active` / `done`, étapes, `finish()` ; une décision par ouverture |
 | `hooks/usePermissionFromSettings.ts` | Mode `settings` : ouvre les réglages, relit la permission au retour dans l'app, passe à la suite si accordée |
-| `hooks/useLegalDocumentPreview.ts` | `GET /legal/current` (public) avant connexion, `retry` |
+| `hooks/useLegalDocumentPreview.ts` | Texte des conditions lu dans le préchargement, `retry` |
+| `services/legalDocumentPrefetch.ts` | `GET /legal/current` (public). JAMAIS sous le splash (aucune requête de plus qu'avant) : lancé à l'affichage de la 1re étape, relancé s'il a échoué à chaque étape suivante, étape Conditions comprise (3 niveaux de rattrapage), et au retour du réseau (`onNetworkRestored`) |
 | `services/onboardingSteps.ts` | `readDeviceOnboardingState()` (lu dès le démarrage) + `buildOnboardingSteps(device, signedIn)` |
 | `services/onboardingStorage.ts` | Drapeau « déjà tranché pour cette ouverture » (mémoire) + version des conditions acceptée sur l'appareil (`onboarding_legal_version`) |
 
@@ -45,11 +46,16 @@ Services partagés : `notifications/services/notificationPermission.ts`
 
 ## Étapes (dans l'ordre)
 
+Notifications, Localisation, puis **Conditions en dernier** : leur texte,
+chargé dès la première étape, a le temps d'arriver pendant les deux autres. Aucune donnée n'est envoyée au backend
+avant la connexion, donc avant l'acceptation. Pas de note sous les cartes
+(retirée à la demande de doval, elle obligeait à défiler).
+
 | Étape | Montrée si | Bouton | Synchro (compte connecté) |
 |---|---|---|---|
-| Conditions | visiteur NON connecté et aucune version acceptée sur l'appareil | 2 cases + texte chargé → `savePendingAcceptance(version)` + `onboarding_legal_version` | `LegalContext` : `applyPendingAcceptance` → `POST /legal/accept` à la connexion. Compte connecté : jamais cette étape, `LegalContext` gère |
 | Notifications | permission non accordée | `ask` : `requestNotificationPermission()` ; `settings` : « Ouvrir les réglages » | `onNotificationPermissionGranted` → `app/_layout` : `setup({ prompt: false })` → `POST /user/push-token/add` ; à la connexion aussi |
 | Localisation | « Pendant l'utilisation » non accordée | `ask` : `requestForegroundLocation("nearby", { disclosed: true })` (l'étape EST la divulgation Google Play) ; `settings` : « Ouvrir les réglages » | `onForegroundLocationStatus("granted")` → `useUserLocationSync` → `POST /user/location` ; à la connexion aussi |
+| Conditions | visiteur NON connecté et aucune version acceptée sur l'appareil | 2 cases + texte chargé → `savePendingAcceptance(version)` + `onboarding_legal_version` | `LegalContext` : `applyPendingAcceptance` → `POST /legal/accept` à la connexion. Compte connecté : jamais cette étape, `LegalContext` gère |
 
 Modes d'une étape d'autorisation :
 
@@ -65,9 +71,9 @@ Modes d'une étape d'autorisation :
 
 Autres règles :
 
-- Conditions introuvables (hors connexion) : la carte propose « Réessayer »,
-  le bouton devient « Continuer » sans rien enregistrer ; l'étape reviendra à
-  la prochaine ouverture.
+- Conditions introuvables (hors connexion) : rechargées toutes seules au retour
+  du réseau ; en attendant la carte propose « Réessayer » et le bouton devient
+  « Continuer » sans rien enregistrer ; l'étape reviendra à la prochaine ouverture.
 - L'acceptation en attente (`legal_pending_acceptance`) ne vaut que pour le
   **premier compte** connecté sur l'appareil, puis elle est effacée. Version
   plus récente publiée entre temps : rien n'est envoyé, l'écran d'acceptation

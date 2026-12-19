@@ -152,7 +152,7 @@ src/features/
 │   ├── components/steps/                # LegalStep · NotificationsStep · LocationStep
 │   ├── components/                      # Backdrop (copie de WelcomeDecor) · Hero · StepFrame · LegalReader
 │   ├── hooks/                           # useOnboardingGate · usePermissionFromSettings · useLegalDocumentPreview
-│   └── services/                        # onboardingStorage (ouverture + conditions locales) · onboardingSteps
+│   └── services/                        # onboardingStorage (ouverture + conditions locales) · onboardingSteps · legalDocumentPrefetch
 │                                        #   Détail : architecture/onboarding.md
 │
 ├── location/                            # Position de l'utilisateur (POST /user/location) + livreur en course

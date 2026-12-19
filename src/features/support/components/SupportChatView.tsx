@@ -9,6 +9,7 @@ import type { SupportThread, SupportTopic } from "../types/support.types";
 import { SupportComposer } from "./SupportComposer";
 import { SupportMessageBubble } from "./SupportMessageBubble";
 import { SupportMessagesSkeleton } from "./SupportMessagesSkeleton";
+import { SupportTypingBubble } from "./SupportTypingBubble";
 import { SupportTopicChips } from "./SupportTopicChips";
 import { t, useLanguage } from "@/src/i18n";
 
@@ -55,6 +56,7 @@ export const SupportChatView: React.FC<Props> = ({
     loading,
     sending,
     error,
+    typing,
     send: sendMessage,
   } = useSupportConversation({
     userId,
@@ -124,6 +126,7 @@ export const SupportChatView: React.FC<Props> = ({
         ) : (
           messages.map((m) => <SupportMessageBubble key={m.id} message={m} />)
         )}
+        {typing ? <SupportTypingBubble /> : null}
       </ScrollView>
 
       <Animated.View style={{ paddingBottom }}>

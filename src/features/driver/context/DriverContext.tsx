@@ -12,6 +12,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { Commande } from "@/src/types";
 import { useResetOnUserChange } from "@/src/hooks/useResetOnUserChange";
 import { useDeliveryTrackingSync } from "../../location/hooks/useDeliveryTrackingSync";
+import { confirmDeliveryLocation } from "../../location/services/deliveryLocationPermission";
 import { t, useLanguage } from "@/src/i18n";
 import { useRefetchOnReconnect } from "@/src/hooks/useRefetchOnReconnect";
 import { apiErrorMessage } from "@/src/api/apiError";
@@ -104,6 +105,10 @@ export const DriverProvider: React.FC<{ children: React.ReactNode }> = ({
     status: string,
   ): Promise<boolean> => {
     if (!driverId) return false;
+    // « Lancer » : SEUL moment où le suivi GPS continu est demandé (écran de
+    // partage de position puis popup système, iOS et Android). La course part
+    // quel que soit le choix (refus signalé par `useDeliveryTrackingSync`).
+    if (status === "delivering") await confirmDeliveryLocation();
     try {
       await driverService.updateOrderStatus(orderId, status, driverId);
       setOrders((prev) =>

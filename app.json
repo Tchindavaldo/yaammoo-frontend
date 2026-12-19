@@ -181,8 +181,8 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Yaammoo utilise votre position pour le suivi de vos livraisons et pour afficher les restaurants de votre ville et leurs offres.",
-          "locationAlwaysAndWhenInUsePermission": "Yaammoo utilise votre position, même quand l'app est fermée, pour le suivi en temps réel des livraisons en cours par les livreurs et pour vous proposer les restaurants et offres de votre ville.",
-          "locationAlwaysPermission": "Yaammoo utilise votre position, même quand l'app est fermée, pour le suivi en temps réel des livraisons en cours par les livreurs et pour vous proposer les restaurants et offres de votre ville.",
+          "locationAlwaysAndWhenInUsePermission": "Yaammoo utilise votre position, même quand l'app est en arrière-plan, uniquement pendant les livraisons que vous effectuez comme livreur, pour que le client suive sa commande en temps réel.",
+          "locationAlwaysPermission": "Yaammoo utilise votre position, même quand l'app est en arrière-plan, uniquement pendant les livraisons que vous effectuez comme livreur, pour que le client suive sa commande en temps réel.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true

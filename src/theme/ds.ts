@@ -85,6 +85,32 @@ export const DS = {
   /** Voile plus sombre (Android : pas de flou derriere). */
   backdropStrong: "rgba(20,20,22,0.78)",
 
+  // --- Ecran d'accueil (bonhomme) et onboarding : fond chaud ---
+  /** Degrade du fond, de haut en bas. */
+  welcomeTop: "#f7f5f4",
+  welcomeMid: "#f3eeec",
+  welcomeBottom: "#f6e6dd",
+  /** Halos radiaux (peche, orange, rose). */
+  welcomeGlowPeach: "#f5be82",
+  welcomeGlowSand: "#f0c8a5",
+  welcomeGlowRose: "#ebb4a5",
+  welcomeGlowAmber: "#fac88c",
+  /** Trait des dessins de nourriture. */
+  welcomeDoodle: "#c9a394",
+  /** Etoiles du coin haut droit. */
+  welcomeSparkle: "#1a1a1a",
+  /** Bouton noir et titre de l'accueil. */
+  welcomeInk: "#141414",
+  /** Fond de la scene derriere l'ecran d'accueil. */
+  welcomeStage: "#ececec",
+  /** Voile pose sous la sheet de connexion. */
+  welcomeDim: "rgba(20,20,20,0.25)",
+  /** Carte blanche translucide posee sur le fond chaud (onboarding). */
+  welcomeCard: "rgba(255,255,255,0.72)",
+  /** Anneaux blancs autour du medaillon (onboarding). */
+  welcomeRing: "rgba(255,255,255,0.55)",
+  welcomeRingSoft: "rgba(255,255,255,0.3)",
+
   // --- Cartes menu aerees sur photo (HOME_DESIGN = "aere") ---
   star: "#f5a623",
   scrimTop: "rgba(0,0,0,0.35)",

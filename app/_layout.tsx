@@ -34,13 +34,14 @@ import { useAnalytics } from "@/src/services/analytics/useAnalytics";
 import { useOtaUpdates } from "@/src/services/useOtaUpdates";
 import { useNotificationSetup } from "@/src/features/notifications/hooks/useNotificationSetup";
 import { useUserLocationSync } from "@/src/features/location/hooks/useUserLocationSync";
+import { onNotificationPermissionGranted } from "@/src/features/notifications/services/notificationPermission";
+import { OnboardingGate } from "@/src/features/onboarding/components/OnboardingGate";
 import { useEffect, useRef, useState } from "react";
 import * as SplashScreen from "expo-splash-screen";
 import { isSplashHidden, onSplashHidden, rearmSplash } from "@/src/hooks/useHideSplash";
 import { OfflineBanner } from "@/src/components/OfflineBanner";
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
 import { OtaUpdateCard } from "@/src/features/appVersion/components/OtaUpdateCard";
-import { BackgroundLocationPromptCard } from "@/src/features/location/components/BackgroundLocationPromptCard";
 import { LocationDisclosureModal } from "@/src/features/location/components/LocationDisclosureModal";
 import { initSentry, wrapWithSentry } from "@/src/services/sentry";
 import { setupHttp } from "@/src/api/setupHttp";
@@ -109,8 +110,8 @@ function AppContent() {
   const { setup: setupNotifications } = useNotificationSetup();
 
   // Connecté = profil en cache (prime sur tout), confirmé ensuite par Firebase.
-  // Localisation : demandée APRÈS la permission notifications (enchaînée dans
-  // l'effet ci-dessous), puis renvoyée au retour au premier plan.
+  // Localisation : envoyée APRÈS la synchro des notifications (enchaînée dans
+  // l'effet ci-dessous), puis au retour au premier plan. Jamais de popup ici.
   const { capture: captureLocation } = useUserLocationSync(isSignedIn);
   // L'auth est résolue quand Firebase a fini de répondre (loading false).
   const authResolved = !loading;
@@ -173,12 +174,13 @@ function AppContent() {
       // la permission n'etait plus jamais demandee.
       const t = setTimeout(() => {
         notifSetupUid.current = user.uid;
-        setupNotifications()
+        // Les autorisations sont demandees par l'onboarding (qui revient a
+        // chaque ouverture tant qu'il en manque une) : la connexion ne fait
+        // que SYNCHRONISER (jeton push, position), sans aucune popup systeme.
+        setupNotifications({ prompt: false })
           .catch((error) => {
             console.error("Erreur lors de l'initialisation des notifications:", error);
           })
-          // Deux popups natives ne doivent pas se chevaucher : la localisation
-          // n'est demandée qu'une fois celle des notifications refermée.
           .finally(() => void captureLocation("login"));
       }, NOTIF_SETUP_DELAY_MS);
       return () => clearTimeout(t);
@@ -187,6 +189,18 @@ function AppContent() {
       notifSetupUid.current = null;
     }
   }, [isSignedIn, user, userData, setupNotifications, captureLocation]);
+
+  // Notifications accordees depuis l'onboarding (popup, ou retour des
+  // reglages) alors qu'un compte est connecte : jeton push enregistre tout de
+  // suite, sans attendre la prochaine connexion.
+  useEffect(() => {
+    if (!isSignedIn) return;
+    return onNotificationPermissionGranted(() => {
+      setupNotifications({ prompt: false }).catch((error) => {
+        console.error("Erreur lors de l'enregistrement du jeton push:", error);
+      });
+    });
+  }, [isSignedIn, setupNotifications]);
 
   // Écran de mise à jour — UN SEUL, pour les deux cas :
   //   `forceUpdate`     → version sous le minimum, aucune issue.
@@ -255,6 +269,10 @@ function AppContent() {
           <Stack.Screen name="(auth)" options={{ animation: screenAnimation }} />
         </Stack.Protected>
       </Stack>
+      {/* Onboarding PAR-DESSUS l'app, a chaque ouverture : chaque autorisation
+          non accordee (conditions, notifications, localisation) revient dans
+          son etape, connecte ou non (architecture/onboarding.md). */}
+      <OnboardingGate />
     </ThemeProvider>
   );
 }
@@ -287,9 +305,6 @@ function RootLayout() {
                               visible quel que soit l'ecran affiche. */}
                           <OfflineBanner />
                           <OtaUpdateCard />
-                          {/* Information avant la popup « Toujours »
-                              (localisation arrière-plan, iOS). */}
-                          <BackgroundLocationPromptCard />
                           {/* Divulgation avant toute popup de localisation
                               (Android, Google Play). */}
                           <LocationDisclosureModal />

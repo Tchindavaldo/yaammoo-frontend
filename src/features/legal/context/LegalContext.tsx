@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth } from "@/src/features/auth/context/AuthContext";
 import { acceptLegal, fetchLegalDocument, fetchLegalStatus, LegalDocument, LegalStatus, saveMerchantAdhesion } from "../services/legalService";
+import { applyPendingAcceptance } from "../services/pendingAcceptance";
 
 // Dernière version OUVERTE dans le Profil (confort par appareil) : pastille
 // « mise à jour » sur la ligne du menu tant qu'une version plus récente n'a
@@ -39,10 +40,21 @@ export function LegalProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setStatus(null);
     if (!uid) return;
-    fetchLegalStatus().then(setStatus).catch(() => {});
+    let cancelled = false;
+    // Conditions acceptees dans l'onboarding (avant connexion) : envoyees ici,
+    // AVANT de publier le statut, sinon l'ecran d'acceptation clignoterait.
+    fetchLegalStatus()
+      .then(applyPendingAcceptance)
+      .then(next => {
+        if (!cancelled) setStatus(next);
+      })
+      .catch(() => {});
     AsyncStorage.getItem(SEEN_KEY)
       .then(v => setSeen(v ? Number(v) : null))
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [uid, shopId]);
 
   const loadDocument = useCallback(async () => {

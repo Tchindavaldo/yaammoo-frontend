@@ -6,7 +6,6 @@ import type { User } from "firebase/auth";
 import { AppState, Platform } from "react-native";
 import { auth } from "@/src/services/firebase";
 import { driverLocationService } from "../services/driverLocationService";
-import { requestForegroundLocation } from "../services/locationPermission";
 import { userLocationService } from "../services/userLocationService";
 import {
   buildDriverPositionPayload,
@@ -14,18 +13,17 @@ import {
 } from "../utils/buildLocationPayload";
 import {
   DELIVERY_MIN_SEND_MS,
+  deliveryTrackingOptions,
   getTrackingMode,
   setTrackingMode,
-  TrackingMode,
-  trackingOptions,
   USER_MIN_INTERVAL_MS,
 } from "./trackingModes";
 
 /**
- * Localisation app fermée ou en arrière-plan : position de l'utilisateur
- * (mode `normal`, permission « Toujours », iOS seulement) et, pour un livreur
- * en course, position du livreur (mode `delivery`, iOS et Android). Voir
- * `trackingModes.ts`.
+ * Suivi continu de la position (app en arrière-plan ou écran éteint) : UNIQUEMENT
+ * pour un livreur en course (mode `delivery`, iOS et Android). Le suivi continu
+ * d'un utilisateur ordinaire n'existe plus : sa position n'est envoyée qu'app
+ * ouverte (`useUserLocationSync`). Voir `trackingModes.ts`.
  *
  * Ce module est importé par le point d'entrée `index.js`, AVANT expo-router :
  * Android exécute la tâche sans monter l'interface, une définition placée dans
@@ -44,9 +42,10 @@ export const backgroundLocationSupported =
   Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
 
 /**
- * Suivi utilisateur app fermée (mode `normal`, permission « Toujours ») : iOS
- * seulement. Android n'a plus `ACCESS_BACKGROUND_LOCATION` (refusée par Google
- * Play) ; seul le mode livraison y tourne, en service de premier plan.
+ * Permission « Toujours » : iOS seulement, demandée au lancement d'une course
+ * (`confirmDeliveryLocation`), jamais à la connexion. Android n'a pas
+ * `ACCESS_BACKGROUND_LOCATION` (refusée par Google Play) : le mode livraison
+ * y tourne en service de premier plan avec « Pendant l'utilisation ».
  * ⚠️ Sur Android, `getBackgroundPermissionsAsync` lève une exception sans
  * cette permission au manifeste : ne l'appeler que si ce flag est vrai.
  */
@@ -103,15 +102,15 @@ if (Platform.OS !== "web") {
           await stopBackgroundLocation();
           return;
         }
-        if ((await getTrackingMode()) === "delivery") {
-          await sendDriverPosition(position, user).catch((e) =>
-            console.warn("Position livreur impossible:", e),
-          );
-        } else if (!userBackgroundSupported) {
-          // Android : suivi utilisateur d'une version antérieure, plus permis.
+        if ((await getTrackingMode()) !== "delivery") {
+          // Suivi utilisateur continu lancé par une version antérieure : il
+          // n'existe plus (seul un livreur en course est suivi en continu).
           await stopLegacyUserTracking();
           return;
         }
+        await sendDriverPosition(position, user).catch((e) =>
+          console.warn("Position livreur impossible:", e),
+        );
         await sendUserPosition(position, user);
       } catch (e) {
         console.warn("Localisation arrière-plan impossible:", e);
@@ -123,35 +122,25 @@ if (Platform.OS !== "web") {
 const isStarted = () =>
   Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
 
-/** (Re)lance la tâche avec les réglages du mode demandé. */
-const restartIn = async (mode: TrackingMode) => {
+/** (Re)lance la tâche avec les réglages du mode livraison. */
+const restartInDelivery = async () => {
   if (await isStarted()) {
     await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
   }
-  await setTrackingMode(mode);
+  await setTrackingMode("delivery");
   await Location.startLocationUpdatesAsync(
     BACKGROUND_LOCATION_TASK,
-    trackingOptions(mode),
+    deliveryTrackingOptions(),
   );
 };
 
 /**
- * Lance le suivi utilisateur (idempotent, iOS). Exige la permission
- * « Toujours ». Une course en cours garde la main : le mode livraison n'est
- * pas rétrogradé.
- */
-export const startBackgroundLocation = async () => {
-  if (!userBackgroundSupported) return;
-  if (await isStarted()) return;
-  await restartIn("normal");
-};
-
-/**
- * Android : arrête un suivi utilisateur lancé par une version antérieure
- * (avec « Toujours »). Une course en cours (mode livraison) n'est pas touchée.
+ * Arrête un suivi utilisateur continu lancé par une version antérieure (mode
+ * `normal`, « Toujours » sur iOS, ancienne version Android). Une course en
+ * cours (mode livraison) n'est pas touchée. Appelé à chaque connexion.
  */
 export const stopLegacyUserTracking = async () => {
-  if (!backgroundLocationSupported || userBackgroundSupported) return;
+  if (!backgroundLocationSupported) return;
   if ((await getTrackingMode()) === "delivery") return;
   if (await isStarted()) {
     await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
@@ -170,34 +159,26 @@ export const stopBackgroundLocation = async () => {
 /**
  * Livreur : passe la tâche en mode livraison (idempotent). À appeler app
  * ouverte (Android refuse de démarrer un service de premier plan sinon).
- * Demande la permission « Pendant l'utilisation » si l'OS le permet encore,
- * précédée de l'écran de divulgation (Android).
+ * N'ouvre AUCUNE popup : la permission est demandée au tap « Lancer »
+ * (`confirmDeliveryLocation`, `DriverContext.updateStatus`), pas à chaque
+ * relance de l'app en pleine course.
  * @returns false si la localisation est refusée ou indisponible.
  */
 export const startDeliveryTracking = async (): Promise<boolean> => {
   if (!backgroundLocationSupported) return false;
-  if ((await requestForegroundLocation("delivery")) !== "granted") return false;
+  const { status } = await Location.getForegroundPermissionsAsync();
+  if (status !== "granted") return false;
   if ((await getTrackingMode()) === "delivery" && (await isStarted())) {
     return true;
   }
-  await restartIn("delivery");
+  await restartInDelivery();
   return true;
 };
 
-/**
- * Fin des courses : retour au suivi utilisateur si « Toujours » est accordé
- * (iOS), arrêt sinon. Sans effet hors mode livraison.
- */
+/** Fin des courses : arrêt du suivi continu. Sans effet hors mode livraison. */
 export const stopDeliveryTracking = async () => {
   if (!backgroundLocationSupported) return;
   if ((await getTrackingMode()) !== "delivery") return;
-  const status = userBackgroundSupported
-    ? (await Location.getBackgroundPermissionsAsync()).status
-    : "denied";
-  if (status === "granted") {
-    await restartIn("normal");
-    return;
-  }
   await setTrackingMode("normal");
   if (await isStarted()) {
     await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);

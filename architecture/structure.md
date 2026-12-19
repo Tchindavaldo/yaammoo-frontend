@@ -146,19 +146,28 @@ src/features/
 │                                        #   feature séparée, aucun composant partagé avec support/
 │                                        #   Détail : architecture/support-merchant.md
 │
+├── onboarding/                          # À chaque ouverture : autorisations non accordées (conditions, notifications, localisation)
+│   ├── components/OnboardingGate.tsx    # posée par-dessus toute l'app (app/_layout.tsx)
+│   ├── components/OnboardingFlow.tsx    # progression + transition entre étapes
+│   ├── components/steps/                # LegalStep · NotificationsStep · LocationStep
+│   ├── components/                      # Backdrop (copie de WelcomeDecor) · Hero · StepFrame · LegalReader
+│   ├── hooks/                           # useOnboardingGate · usePermissionFromSettings · useLegalDocumentPreview
+│   └── services/                        # onboardingStorage (ouverture + conditions locales) · onboardingSteps · legalDocumentPrefetch
+│                                        #   Détail : architecture/onboarding.md
+│
 ├── location/                            # Position de l'utilisateur (POST /user/location) + livreur en course
-│   ├── hooks/useUserLocationSync.ts     # permissions (après les notifs), capture, suivi arrière-plan
+│   ├── hooks/useUserLocationSync.ts     # capture (connexion, premier plan), jamais de popup
 │   ├── hooks/useCurrentPlaceLabel.ts    # « Quartier, Ville » pour la pilule du header home
 │   ├── hooks/useDeliveryTrackingSync.ts # livreur : mode livraison tant qu'une cmd est `delivering`
 │   ├── hooks/useLocationAccess.ts       # statut de la localisation pour le bandeau du home
 │   ├── config.ts                        # flags OTA : bandeau du home, lieu réel dans la pilule hors Banganté
-│   ├── tasks/backgroundLocationTask.ts  # tâche app fermée (importée par index.js), modes normal / livraison
-│   ├── tasks/trackingModes.ts           # réglages et persistance des deux modes
-│   ├── components/BackgroundLocationPromptCard.tsx # info avant la popup « Toujours », iOS (copie de OtaUpdateCard)
-│   ├── components/LocationDisclosureModal.tsx # divulgation avant toute popup de localisation, Android (copie de LogoutModal)
+│   ├── tasks/backgroundLocationTask.ts  # tâche arrière-plan (importée par index.js), livreur en course seulement
+│   ├── tasks/trackingModes.ts           # mode persisté + réglages du mode livraison
+│   ├── components/LocationDisclosureModal.tsx # divulgation avant une popup de localisation (Android ; iOS au « Lancer ») (copie de LogoutModal)
 │   ├── utils/buildLocationPayload.ts    # position + géocodage inverse → payload (+ payload livreur)
 │   └── services/                        # userLocationService · driverLocationService (POST /driver/location)
-│                                        #   · backgroundPrompt · locationPermission (seule demande de permission)
+│                                        #   · locationPermission (seule demande « Pendant l'utilisation »)
+│                                        #   · deliveryLocationPermission (au « Lancer » : partage + « Toujours » iOS)
 │                                        #   Détail : architecture/user-location.md
 │
 ├── driver/                             # Rôle driver (commandes déléguées)

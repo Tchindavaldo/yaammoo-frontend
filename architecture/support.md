@@ -14,6 +14,7 @@ src/features/support/
 │   ├── SupportChatView.tsx      # Conversation : chips + messages + saisie
 │   ├── SupportTopicChips.tsx    # Chips « objet de la discussion »
 │   ├── SupportMessageBubble.tsx # Bulle message (user à droite / support à gauche)
+│   ├── SupportTypingBubble.tsx  # « yaammoo écrit… » pendant que l'assistant IA rédige
 │   ├── SupportThreadRow.tsx     # Ligne de la liste des discussions
 │   ├── SupportThreadsSkeleton.tsx # Squelette de la liste pendant le chargement
 │   ├── SupportMessagesSkeleton.tsx # Squelette des bulles pendant le GET messages
@@ -92,7 +93,7 @@ Ne pas ajouter de `KeyboardAvoidingView` par-dessus — les deux se cumuleraient
 | Création d'un fil | `POST /support/threads` (`topic`, `text`, `fastFoodId?`) |
 | Envoi de message | `POST /support/threads/:id/messages` |
 | Marquer lu | `PATCH /support/threads/:id/read` |
-| Temps réel | socket `support.message` sur la room `<userId>` |
+| Temps réel | sockets `support.message` et `support.typing` (`{ threadId, typing }`) sur la room `<userId>` |
 
 `fastFoodId` absent ou `null` = demande adressée à la plateforme yaammoo.
 
@@ -100,3 +101,7 @@ Le premier message d'un nouveau chat **crée** le fil (`POST /support/threads`) 
 les suivants passent par la route messages. Ouvrir un fil vaut lecture
 (`PATCH .../read`). Les messages reçus en socket sont dédupliqués par `id`,
 l'envoi HTTP renvoyant déjà le message créé.
+
+Sur un fil adressé à yaammoo, un assistant IA répond d'abord (côté backend, auteur `support`, rien à gérer
+de plus dans l'app) ; ce qui le dépasse est transmis à l'équipe qui répond dans le même fil. Pendant
+qu'il rédige, `support.typing` affiche la bulle `SupportTypingBubble` sous les messages.

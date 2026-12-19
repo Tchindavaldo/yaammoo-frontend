@@ -19,4 +19,6 @@ refuse. Pendant de la tâche backend
 
 ## Reste à faire
 
-[ ] Délai sans réponse du marchand : à décider
+[x] Délai sans réponse du marchand : décidé le 16/11/2026, aucun délai d'expiration ;
+    la demande reste en attente et le client peut la renvoyer après 15 min
+    (`settings_app.cancel_request_resend_minutes`, `cancelRequest.service.js`). Vérifié le 19/12/2026.

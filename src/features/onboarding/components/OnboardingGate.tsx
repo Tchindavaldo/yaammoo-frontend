@@ -1,11 +1,12 @@
-// Porte d'onboarding, posee PAR-DESSUS l'ecran d'accueil dans `app/(auth)/_layout.tsx`.
+// Porte d'onboarding, posee PAR-DESSUS toute l'app dans `app/_layout.tsx`
+// (apres le <Stack>), connecte ou non.
 //
-// Premier lancement : les etapes (conditions, notifications, localisation)
-// couvrent l'accueil ; a la fin, elles s'effacent en fondu et l'accueil
-// (connexion / « Explorer sans compte ») apparait dessous, deja peint.
-// L'accueil leve lui-meme le splash : tant que la decision n'est pas prise
-// (`loading`), un fond plein du meme degrade le masque, pour que rien ne
-// clignote si le splash partait avant.
+// A CHAQUE ouverture de l'app, les etapes des autorisations non accordees
+// (conditions pour un visiteur, notifications, localisation) couvrent l'ecran ;
+// a la fin, elles s'effacent en fondu et l'app apparait dessous, deja peinte
+// (accueil, ou home d'un compte connecte). Rien a demander : la porte ne
+// s'affiche pas. Tant que la decision n'est pas prise (`loading`, sous le
+// splash), un fond plein du meme degrade la masque, pour que rien ne clignote.
 import {
   PlusJakartaSans_500Medium,
   PlusJakartaSans_600SemiBold,

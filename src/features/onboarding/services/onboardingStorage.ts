@@ -1,50 +1,37 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
- * Etat de l'onboarding sur CET appareil (AsyncStorage, hors contexte : lu une
- * fois par la porte d'onboarding et par la connexion, jamais en temps reel).
+ * Memoire de l'onboarding.
  *
- * - `flow`   : l'utilisateur a parcouru les etapes (conditions, notifications,
- *              localisation). La connexion ne redemande alors AUCUNE
- *              autorisation : elle ne fait que synchroniser les choix en base.
- * - `legacy` : deja connecte au moment ou l'onboarding est arrive (mise a jour
- *              de l'app) : jamais affiche, la connexion garde son ancien
- *              comportement (demandes eventuelles a la connexion).
- * - absent   : premier lancement, l'onboarding s'affiche avant l'accueil.
+ * - Par OUVERTURE de l'app (variable de module, remise a zero a chaque
+ *   lancement a froid) : la porte ne decide qu'une fois. Un retour au premier
+ *   plan, une deconnexion ou une connexion ne la refont pas.
+ * - Sur l'APPAREIL (AsyncStorage) : conditions acceptees par un visiteur non
+ *   connecte. Elles ne lui sont plus redemandees ; un compte connecte, lui,
+ *   passe par `LegalContext` (statut en base).
  */
-export type OnboardingState = "flow" | "legacy";
 
-const KEY = "onboarding_state";
+let handledThisLaunch = false;
 
-/**
- * Copie en memoire apres la premiere lecture : a la deconnexion, l'accueil
- * se remonte et doit savoir tout de suite que l'onboarding est fait (sinon
- * le fond d'attente de la porte apparaitrait une frame par-dessus).
- * undefined = jamais lu dans cette session.
- */
-let cached: OnboardingState | null | undefined;
+/** La porte a deja tranche pendant cette ouverture de l'app. */
+export const onboardingHandledThisLaunch = () => handledThisLaunch;
 
-/** Etat deja connu dans cette session, sans attendre le stockage. */
-export const peekOnboardingState = () => cached;
+/** A appeler quand la porte a tranche (rien a demander, ou parcours fini). */
+export const markOnboardingHandled = () => {
+  handledThisLaunch = true;
+};
 
-export const getOnboardingState = async (): Promise<OnboardingState | null> => {
+const LEGAL_KEY = "onboarding_legal_version";
+
+/** Version des conditions acceptee sur cet appareil (null = jamais). */
+export const getLocalLegalVersion = async (): Promise<number | null> => {
   try {
-    const value = await AsyncStorage.getItem(KEY);
-    cached = value === "flow" || value === "legacy" ? value : null;
+    const value = Number(await AsyncStorage.getItem(LEGAL_KEY));
+    return Number.isFinite(value) && value > 0 ? value : null;
   } catch {
-    cached = null;
+    return null;
   }
-  return cached;
 };
 
-export const setOnboardingState = (state: OnboardingState) => {
-  cached = state;
-  return AsyncStorage.setItem(KEY, state).catch(() => {});
-};
-
-/**
- * Vrai si les autorisations ont deja ete proposees par l'onboarding : la
- * connexion ne doit plus ouvrir de popup systeme (notifications, position).
- */
-export const permissionsHandledByOnboarding = async () =>
-  (await getOnboardingState()) === "flow";
+export const setLocalLegalVersion = (version: number) =>
+  AsyncStorage.setItem(LEGAL_KEY, String(version)).catch(() => {});

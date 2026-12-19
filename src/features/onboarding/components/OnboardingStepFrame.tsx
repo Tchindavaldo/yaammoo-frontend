@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 12,
-    paddingVertical: 9,
+    paddingVertical: 8,
   },
   infoIcon: {
     width: 30,

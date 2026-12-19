@@ -114,7 +114,7 @@ export const useNotificationSetup = () => {
 
   /**
    * @param prompt false = aucune popup systeme : le jeton n'est lu que si la
-   *   permission est deja accordee (onboarding passe, voir `setup`).
+   *   permission est deja accordee (voir `setup`).
    */
   const registerForPushNotificationsAsync = async (prompt: boolean) => {
     if (!Device.isDevice && Platform.OS !== "android") {
@@ -219,9 +219,9 @@ export const useNotificationSetup = () => {
   /**
    * Jeton push de l'appareil → base (`POST /user/push-token/add`).
    * @param opts.prompt popup systeme autorisee si la permission n'est pas
-   *   encore tranchee. Par defaut : oui (switch des Settings, comptes
-   *   « legacy ») ; non a la connexion apres l'onboarding, qui a deja pose la
-   *   question (le choix « Plus tard » est respecte).
+   *   encore tranchee. Par defaut : oui (switch des Settings) ; jamais a la
+   *   connexion ni apres l'onboarding (`app/_layout`) : seule l'etape
+   *   « Notifications » de l'onboarding pose la question.
    */
   const setup = async (opts: { prompt?: boolean } = {}) => {
     if (!userData) return;

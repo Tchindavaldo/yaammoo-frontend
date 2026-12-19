@@ -7,7 +7,7 @@ import { Animated, Dimensions, Easing, Platform, StyleSheet, Text, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
-import { OnboardingStepId } from "../services/onboardingSteps";
+import { OnboardingStep, OnboardingStepId } from "../services/onboardingSteps";
 import { OnboardingBackdrop } from "./OnboardingBackdrop";
 import { LegalStep } from "./steps/LegalStep";
 import { LocationStep } from "./steps/LocationStep";
@@ -17,8 +17,12 @@ import { StepProps } from "./steps/stepProps";
 const { height: SCREEN_H } = Dimensions.get("window");
 /** Hauteur de la barre de progression (hors safe-area haute). */
 const TOP_BAR_H = 44;
-/** Illustration : ~30 % de l'ecran, bornee pour les petits et grands ecrans. */
-const HERO_H = Math.round(Math.min(280, Math.max(190, SCREEN_H * 0.3)));
+/**
+ * Illustration : ~22 % de l'ecran, bornee. Reglee pour que l'etape la plus
+ * longue tienne sans defiler sur un iPhone 12-16 (844 pt) ; les plus petits
+ * ecrans defilent.
+ */
+const HERO_H = Math.round(Math.min(230, Math.max(160, SCREEN_H * 0.22)));
 /** Decalage horizontal (px) d'une etape qui sort ou qui entre. */
 const SHIFT = 28;
 
@@ -28,10 +32,12 @@ const STEPS: Record<OnboardingStepId, React.ComponentType<StepProps>> = {
   location: LocationStep,
 };
 
-/** « Plus tard » : Android seulement (voir `StepProps.canSkip`). */
+/** « Plus tard » sous une popup : Android seulement (voir `StepProps.canSkip`). */
 const CAN_SKIP = Platform.OS === "android";
 
 function Progress({ count, index }: { count: number; index: number }) {
+  // Une seule etape (autorisation qui revient a l'ouverture) : pas de barre.
+  if (count < 2) return null;
   return (
     <View style={styles.progress}>
       <View style={styles.segments}>
@@ -50,7 +56,7 @@ export function OnboardingFlow({
   steps,
   onDone,
 }: {
-  steps: OnboardingStepId[];
+  steps: OnboardingStep[];
   onDone: () => void;
 }) {
   useLanguage();
@@ -106,7 +112,8 @@ export function OnboardingFlow({
     ]).start(() => setIndex((i) => i + 1));
   }, [index, steps.length, onDone, opacity, shift]);
 
-  const Step = STEPS[steps[index]];
+  const step = steps[index];
+  const Step = STEPS[step.id];
   const translateX = shift.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: [-SHIFT, 0, SHIFT],
@@ -114,13 +121,19 @@ export function OnboardingFlow({
 
   return (
     <View style={styles.root}>
-      <OnboardingBackdrop heroCenterY={topInset + TOP_BAR_H + HERO_H / 2} />
+      <OnboardingBackdrop heroTop={topInset + TOP_BAR_H} heroHeight={HERO_H} />
       <View style={[styles.topBar, { marginTop: topInset }]}>
         <Progress count={steps.length} index={index} />
       </View>
       <Animated.View style={[styles.step, { opacity, transform: [{ translateX }] }]}>
         {/* `key` : chaque etape repart de son propre etat (cases, chargement). */}
-        <Step key={steps[index]} heroHeight={HERO_H} onNext={next} canSkip={CAN_SKIP} />
+        <Step
+          key={step.id}
+          heroHeight={HERO_H}
+          onNext={next}
+          mode={step.mode}
+          canSkip={CAN_SKIP}
+        />
       </Animated.View>
     </View>
   );

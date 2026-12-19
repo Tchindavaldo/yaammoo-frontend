@@ -89,7 +89,7 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 
 **Init**
 - Permission : `services/notificationPermission.ts` (seule demande de l'app) — iOS `requestPermissionsAsync`, Android 13+ `PermissionsAndroid.POST_NOTIFICATIONS` seul (statut relu ensuite, plus de 2e popup). `setup({ prompt })` : `prompt: false` = aucune popup, jeton lu seulement si déjà accordée.
-- **Premier lancement** : la permission est proposée par l'étape Notifications de l'onboarding, AVANT la connexion ([onboarding.md](./onboarding.md)) ; la connexion ne fait plus que synchroniser le jeton.
+- **Onboarding** : la permission est proposée par l'étape Notifications, qui revient à CHAQUE ouverture de l'app tant qu'elle n'est pas accordée (« Ouvrir les réglages » si refusée définitivement) ([onboarding.md](./onboarding.md)) ; la connexion ne fait que synchroniser le jeton.
 - Récupère le token natif (`getDevicePushTokenAsync` — FCM sur Android, APNs hex sur iOS), fallback Expo Push si `EXPO_PUBLIC_USE_EXPO_PUSH=true`.
 - Sync token backend : `POST /user/push-token/add` avec `{ token, platform, deviceId }` (Bearer du user courant).
 
@@ -100,7 +100,7 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 - `deviceId` = identifiant stable par installation (`src/features/notifications/services/deviceId.ts`, `expo-secure-store`) — survit aux relances, disparaît à la désinstallation. C'est la clé qui rattache un token à CE device, indépendamment du compte connecté.
 
 **Déclenchement de `setup()`**
-- `app/_layout.tsx` : à chaque connexion (`isSignedIn` + nouvel `user.uid`), relance `setupNotifications({ prompt })` — pas de re-déclenchement si le même `uid` reste connecté. `prompt` = faux après l'onboarding (`permissionsHandledByOnboarding()`) : le choix fait (ou « Plus tard ») est respecté ; vrai pour un compte « legacy » et pour le switch des Settings.
+- `app/_layout.tsx` : à chaque connexion (`isSignedIn` + nouvel `user.uid`), relance `setupNotifications({ prompt: false })` — jamais de popup à la connexion (l'étape « Notifications » de l'onboarding revient à chaque ouverture tant que la permission manque). S'abonne aussi à `onNotificationPermissionGranted` : permission accordée depuis l'onboarding (popup ou retour des réglages) → jeton enregistré tout de suite. Le switch des Settings garde `prompt: true` par défaut.
 - ⚠️ **Appel différé** (`NOTIF_SETUP_DELAY_MS` : 900 ms Android, 600 ms iOS). Au
   login, `isSignedIn` bascule pendant que la sheet d'auth est encore en train de
   redescendre ; la popup de permission gèle le thread UI et figeait l'animation

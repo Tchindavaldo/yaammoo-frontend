@@ -1,8 +1,8 @@
 // Fond de l'onboarding. COPIE DEDIEE (R16) de `WelcomeDecor` (ecran
 // d'accueil) : meme degrade chaud, memes halos, etoiles et dessins, pour que
 // les etapes et l'accueil qui suit forment un seul decor. Ecarts : halo
-// principal remonte derriere l'illustration, dessins plus discrets places sur
-// les bords (le texte occupe le bas de l'ecran).
+// principal remonte derriere l'illustration, etoiles et dessins plus discrets
+// places sur ses bords (le texte occupe le bas de l'ecran).
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Dimensions, StyleSheet, View } from "react-native";
@@ -41,10 +41,18 @@ const strokeProps = {
 };
 
 /**
- * @param heroCenterY ordonnee (px) du centre de l'illustration : le halo
- *   principal s'y cale, quelle que soit la hauteur de l'ecran.
+ * @param heroTop ordonnee (px) du haut de l'illustration.
+ * @param heroHeight sa hauteur : halo, etoiles et dessins s'y calent, quelle
+ *   que soit la hauteur de l'ecran.
  */
-export function OnboardingBackdrop({ heroCenterY }: { heroCenterY: number }) {
+export function OnboardingBackdrop({
+  heroTop,
+  heroHeight,
+}: {
+  heroTop: number;
+  heroHeight: number;
+}) {
+  const heroCenterY = heroTop + heroHeight / 2;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
@@ -100,15 +108,16 @@ export function OnboardingBackdrop({ heroCenterY }: { heroCenterY: number }) {
         <Rect x={0} y={0} width={W} height={H} fill="url(#ob3)" />
       </Svg>
 
-      {/* Etoiles, comme sur l'accueil, au-dessus de l'illustration. */}
-      <View style={[styles.sparkles, { top: heroCenterY - 150 }]}>
+      {/* Etoiles, comme sur l'accueil, en haut a droite de l'illustration
+          (sous la barre de progression). */}
+      <View style={[styles.sparkles, { top: heroTop + 8 }]}>
         <Sparkle size={16} style={{ top: 0, right: 0 }} />
         <Sparkle size={10} style={{ top: 26, right: 34 }} />
         <Sparkle size={6} style={{ top: 46, right: 6, opacity: 0.7 }} />
       </View>
 
-      {/* Dessins de nourriture, sur les bords de l'illustration. */}
-      <View style={[styles.doodle, styles.burger, { top: heroCenterY - 120 }]}>
+      {/* Dessins de nourriture, sur les bords de l'illustration, entre les cartes. */}
+      <View style={[styles.doodle, styles.burger, { top: heroTop + heroHeight * 0.42 }]}>
         <Svg viewBox="0 0 44 44" width="100%" height="100%">
           <G {...strokeProps}>
             <Path d="M6 22c0-7 7-12 16-12s16 5 16 12" />
@@ -120,7 +129,7 @@ export function OnboardingBackdrop({ heroCenterY }: { heroCenterY: number }) {
           </G>
         </Svg>
       </View>
-      <View style={[styles.doodle, styles.donut, { top: heroCenterY + 70 }]}>
+      <View style={[styles.doodle, styles.donut, { top: heroTop + heroHeight * 0.36 }]}>
         <Svg viewBox="0 0 42 42" width="100%" height="100%">
           <G {...strokeProps}>
             <Circle cx={21} cy={21} r={14} />
@@ -129,7 +138,7 @@ export function OnboardingBackdrop({ heroCenterY }: { heroCenterY: number }) {
           </G>
         </Svg>
       </View>
-      <View style={[styles.doodle, styles.coffee, { top: heroCenterY + 40 }]}>
+      <View style={[styles.doodle, styles.coffee, { top: heroTop + heroHeight * 0.72 }]}>
         <Svg viewBox="0 0 40 46" width="100%" height="100%">
           <G {...strokeProps}>
             <Path d="M10 16h22l-2 24a4 4 0 01-4 4H16a4 4 0 01-4-4L10 16z" />

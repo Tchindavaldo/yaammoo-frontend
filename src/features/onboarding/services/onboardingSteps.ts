@@ -1,27 +1,51 @@
-import { canAskForegroundLocation } from "@/src/features/location/services/locationPermission";
-import { canAskNotificationPermission } from "@/src/features/notifications/services/notificationPermission";
+import { getForegroundLocationMode } from "@/src/features/location/services/locationPermission";
+import { getNotificationPermissionMode } from "@/src/features/notifications/services/notificationPermission";
+import { getLocalLegalVersion } from "./onboardingStorage";
 
 /**
  * Etapes de l'onboarding, dans l'ordre : conditions d'abord (avant toute
  * collecte), puis notifications, puis localisation.
  *
- * Une etape d'autorisation n'apparait que si l'OS peut encore afficher sa
- * popup : deja accordee (Android < 13 pour les notifications) ou refusee
- * definitivement, elle n'aurait rien a demander. Les conditions sont toujours
- * proposees (rien n'est connu avant la connexion).
+ * Recalculees a CHAQUE ouverture de l'app : toute autorisation non accordee
+ * fait revenir son etape (jamais un rappel sur le home).
+ * - `ask`      : l'OS peut encore afficher sa popup, le bouton l'ouvre ;
+ * - `settings` : refusee definitivement, le bouton ouvre les reglages du
+ *                telephone (popup systeme impossible).
+ * Les conditions ne concernent qu'un visiteur non connecte qui ne les a jamais
+ * acceptees sur cet appareil : un compte connecte passe par `LegalContext`.
  *
  * Camera, micro, photos et Face ID restent demandes dans leur contexte
  * (scanner, note vocale, image de menu, portefeuille) : hors onboarding.
  */
 export type OnboardingStepId = "legal" | "notifications" | "location";
+export type OnboardingStepMode = "ask" | "settings";
+export type OnboardingStep = { id: OnboardingStepId; mode: OnboardingStepMode };
 
-export const resolveOnboardingSteps = async (): Promise<OnboardingStepId[]> => {
-  const [notifications, location] = await Promise.all([
-    canAskNotificationPermission(),
-    canAskForegroundLocation(),
-  ]);
-  const steps: OnboardingStepId[] = ["legal"];
-  if (notifications) steps.push("notifications");
-  if (location) steps.push("location");
+/** Ce que l'appareil sait sans attendre la session (lu des le demarrage). */
+export type DeviceOnboardingState = {
+  legalAccepted: boolean;
+  notifications: OnboardingStepMode | null;
+  location: OnboardingStepMode | null;
+};
+
+export const readDeviceOnboardingState =
+  async (): Promise<DeviceOnboardingState> => {
+    const [legalVersion, notifications, location] = await Promise.all([
+      getLocalLegalVersion(),
+      getNotificationPermissionMode(),
+      getForegroundLocationMode(),
+    ]);
+    return { legalAccepted: legalVersion !== null, notifications, location };
+  };
+
+/** Etapes a afficher, une fois la session connue. */
+export const buildOnboardingSteps = (
+  device: DeviceOnboardingState,
+  signedIn: boolean,
+): OnboardingStep[] => {
+  const steps: OnboardingStep[] = [];
+  if (!signedIn && !device.legalAccepted) steps.push({ id: "legal", mode: "ask" });
+  if (device.notifications) steps.push({ id: "notifications", mode: device.notifications });
+  if (device.location) steps.push({ id: "location", mode: device.location });
   return steps;
 };

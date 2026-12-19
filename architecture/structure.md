@@ -146,17 +146,17 @@ src/features/
 │                                        #   feature séparée, aucun composant partagé avec support/
 │                                        #   Détail : architecture/support-merchant.md
 │
-├── onboarding/                          # Premier lancement : conditions, notifications, localisation AVANT l'accueil
-│   ├── components/OnboardingGate.tsx    # posée par-dessus l'accueil (app/(auth)/_layout.tsx)
+├── onboarding/                          # À chaque ouverture : autorisations non accordées (conditions, notifications, localisation)
+│   ├── components/OnboardingGate.tsx    # posée par-dessus toute l'app (app/_layout.tsx)
 │   ├── components/OnboardingFlow.tsx    # progression + transition entre étapes
 │   ├── components/steps/                # LegalStep · NotificationsStep · LocationStep
 │   ├── components/                      # Backdrop (copie de WelcomeDecor) · Hero · StepFrame · LegalReader
-│   ├── hooks/                           # useOnboardingGate · useLegalDocumentPreview
-│   └── services/                        # onboardingStorage (flow / legacy) · onboardingSteps
+│   ├── hooks/                           # useOnboardingGate · usePermissionFromSettings · useLegalDocumentPreview
+│   └── services/                        # onboardingStorage (ouverture + conditions locales) · onboardingSteps
 │                                        #   Détail : architecture/onboarding.md
 │
 ├── location/                            # Position de l'utilisateur (POST /user/location) + livreur en course
-│   ├── hooks/useUserLocationSync.ts     # capture (connexion, premier plan), sans popup après l'onboarding
+│   ├── hooks/useUserLocationSync.ts     # capture (connexion, premier plan), jamais de popup
 │   ├── hooks/useCurrentPlaceLabel.ts    # « Quartier, Ville » pour la pilule du header home
 │   ├── hooks/useDeliveryTrackingSync.ts # livreur : mode livraison tant qu'une cmd est `delivering`
 │   ├── hooks/useLocationAccess.ts       # statut de la localisation pour le bandeau du home

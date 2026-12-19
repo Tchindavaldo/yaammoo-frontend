@@ -1,66 +1,79 @@
-# Onboarding — autorisations regroupées avant la connexion
+# Onboarding — autorisations regroupées, à chaque ouverture
 
-Au **premier lancement**, avant l'écran d'accueil (bonhomme sur le scooter),
-l'app affiche des étapes qui regroupent TOUTES les demandes du démarrage :
+L'app regroupe TOUTES les demandes du démarrage dans des étapes plein écran :
 conditions d'utilisation, notifications, localisation. Chaque étape explique
-d'abord (quelle donnée, pourquoi, avec qui), puis « Continuer » ouvre la popup
-système. Une fois connecté, l'app ne redemande rien : elle **synchronise** en
-base ce qui a été choisi.
+d'abord (quelle donnée, pourquoi, avec qui), puis son bouton ouvre la popup
+système. **À chaque ouverture de l'app** (lancement à froid), toute
+autorisation non accordée fait revenir son étape, connecté ou non : jamais de
+rappel sur le home, jamais de popup à la connexion (elle ne fait que
+**synchroniser** en base ce qui a été choisi).
+
+Maquettes : canvas « Yaammoo — Design », page **Onboarding** (R25).
 
 ## Fichiers (`src/features/onboarding/`)
 
 | Fichier | Rôle |
 |---|---|
-| `components/OnboardingGate.tsx` | Porte posée PAR-DESSUS l'accueil dans `app/(auth)/_layout.tsx` ; fond plein tant que la décision n'est pas prise, fondu vers l'accueil à la fin |
-| `components/OnboardingFlow.tsx` | Barre de progression (« 1 sur 3 »), étape courante, transition (sortie à gauche en fondu, entrée par la droite) |
-| `components/OnboardingBackdrop.tsx` | Fond : copie R16 de `WelcomeDecor` (dégradé chaud, halos, étoiles, dessins) |
+| `components/OnboardingGate.tsx` | Porte posée PAR-DESSUS toute l'app dans `app/_layout.tsx` (après le `<Stack>`) ; fond plein tant que la décision n'est pas prise, fondu vers l'app à la fin |
+| `components/OnboardingFlow.tsx` | Barre de progression (« 1 sur 3 », masquée s'il n'y a qu'une étape), étape courante, transition (sortie à gauche en fondu, entrée par la droite). Illustration = 22 % de l'écran (160–230) : tout tient sans défiler sur 844 pt |
+| `components/OnboardingBackdrop.tsx` | Fond : copie R16 de `WelcomeDecor` (dégradé chaud, halos, étoiles, dessins calés sur l'illustration) |
 | `components/OnboardingHero.tsx` | Illustration : médaillon blanc + anneaux, pastille orange, deux cartes flottantes |
 | `components/OnboardingStepFrame.tsx` | Gabarit d'étape (surtitre, titre, texte, carte d'infos, pied fixe : pilule noire de l'accueil + « Plus tard ») |
 | `components/OnboardingLegalReader.tsx` | Lecture plein écran des conditions (copie R16 de `LegalReadSheet`, texte en prop) |
-| `components/steps/LegalStep.tsx` · `NotificationsStep.tsx` · `LocationStep.tsx` | Les trois étapes |
-| `hooks/useOnboardingGate.ts` | `loading` / `active` / `done`, liste des étapes, `finish()` |
+| `components/steps/LegalStep.tsx` · `NotificationsStep.tsx` · `LocationStep.tsx` | Les trois étapes (`mode` : `ask` ou `settings`) |
+| `hooks/useOnboardingGate.ts` | `loading` / `active` / `done`, étapes, `finish()` ; une décision par ouverture |
+| `hooks/usePermissionFromSettings.ts` | Mode `settings` : ouvre les réglages, relit la permission au retour dans l'app, passe à la suite si accordée |
 | `hooks/useLegalDocumentPreview.ts` | `GET /legal/current` (public) avant connexion, `retry` |
-| `services/onboardingSteps.ts` | Étapes à montrer (une étape d'autorisation seulement si l'OS peut encore afficher sa popup) |
-| `services/onboardingStorage.ts` | État de l'appareil (`onboarding_state`) + copie mémoire |
+| `services/onboardingSteps.ts` | `readDeviceOnboardingState()` (lu dès le démarrage) + `buildOnboardingSteps(device, signedIn)` |
+| `services/onboardingStorage.ts` | Drapeau « déjà tranché pour cette ouverture » (mémoire) + version des conditions acceptée sur l'appareil (`onboarding_legal_version`) |
 
-Services partagés utilisés : `notifications/services/notificationPermission.ts`
-(seule demande de la permission notifications),
-`location/services/locationPermission.ts` (`requestForegroundLocation(…, { disclosed: true })`,
-`markNearbyLocationAsked`), `legal/services/pendingAcceptance.ts`.
+Services partagés : `notifications/services/notificationPermission.ts`
+(`getNotificationPermissionMode`, `requestNotificationPermission`,
+`refreshNotificationPermission`, `onNotificationPermissionGranted`),
+`location/services/locationPermission.ts` (`getForegroundLocationMode`,
+`requestForegroundLocation(…, { disclosed: true })`, `refreshForegroundLocation`),
+`legal/services/pendingAcceptance.ts`.
 
 ## Quand
 
-`onboarding_state` (AsyncStorage) :
-
-| Valeur | Sens | Effet |
-|---|---|---|
-| absente | premier lancement, non connecté | étapes affichées avant l'accueil |
-| `flow` | étapes parcourues | plus jamais affichées ; la connexion n'ouvre AUCUNE popup |
-| `legacy` | déjà connecté quand la mise à jour est arrivée | jamais affichées ; la connexion garde l'ancien comportement (demande si jamais faite) |
-
-La décision attend l'auth (`!loading`) : un compte connecté n'y passe jamais.
-L'accueil lève le splash comme avant ; la porte le couvre déjà.
+- La porte lit l'état de l'appareil dès son montage (en parallèle de la
+  session), puis décide **une fois** quand l'auth est tranchée (`!loading`).
+  Rien à demander : elle ne s'affiche pas. Sinon les étapes couvrent l'écran
+  (accueil, ou home d'un compte connecté), puis s'effacent en fondu.
+- Retour au premier plan, connexion, déconnexion : la porte ne revient pas.
+  Elle ne revient qu'à la **prochaine ouverture** de l'app.
 
 ## Étapes (dans l'ordre)
 
-| Étape | Montrée si | « Continuer » | Synchro après connexion |
+| Étape | Montrée si | Bouton | Synchro (compte connecté) |
 |---|---|---|---|
-| Conditions | toujours | 2 cases + texte chargé → `savePendingAcceptance(version)` | `LegalContext` : `applyPendingAcceptance` → `POST /legal/accept` avant d'afficher le statut (l'écran d'acceptation ne s'affiche pas) |
-| Notifications | `status !== granted && canAskAgain` | `requestNotificationPermission()` (iOS : popup ; Android 13+ : `POST_NOTIFICATIONS`) | `useNotificationSetup().setup({ prompt: false })` : jeton → `POST /user/push-token/add` si accordée |
-| Localisation | `status !== granted && canAskAgain` | `requestForegroundLocation("nearby", { disclosed: true })` : l'étape EST la divulgation Google Play, popup directe | `capture("login")` → `POST /user/location` si accordée |
+| Conditions | visiteur NON connecté et aucune version acceptée sur l'appareil | 2 cases + texte chargé → `savePendingAcceptance(version)` + `onboarding_legal_version` | `LegalContext` : `applyPendingAcceptance` → `POST /legal/accept` à la connexion. Compte connecté : jamais cette étape, `LegalContext` gère |
+| Notifications | permission non accordée | `ask` : `requestNotificationPermission()` ; `settings` : « Ouvrir les réglages » | `onNotificationPermissionGranted` → `app/_layout` : `setup({ prompt: false })` → `POST /user/push-token/add` ; à la connexion aussi |
+| Localisation | « Pendant l'utilisation » non accordée | `ask` : `requestForegroundLocation("nearby", { disclosed: true })` (l'étape EST la divulgation Google Play) ; `settings` : « Ouvrir les réglages » | `onForegroundLocationStatus("granted")` → `useUserLocationSync` → `POST /user/location` ; à la connexion aussi |
 
-- **iOS (App Review 5.1.1(iv))** : après un message, l'utilisateur doit
-  toujours arriver à la popup système. Pas de « Plus tard » sur iOS ; le refus
-  se fait dans la popup. **Android** : « Plus tard » sous le bouton.
+Modes d'une étape d'autorisation :
+
+- `ask` (l'OS peut encore afficher sa popup) : « Continuer » ouvre la popup.
+  **iOS (App Review 5.1.1(iv))** : après le message, l'utilisateur doit
+  toujours arriver à la popup, donc pas de « Plus tard » ; le refus se fait
+  dans la popup. **Android** : « Plus tard » sous le bouton.
+- `settings` (refusée définitivement : iOS après un refus, Android après deux,
+  ou coupée dans les réglages) : titre « Activez les notifications » /
+  « Activez la localisation », bouton « Ouvrir les réglages », « Plus tard »
+  sur les deux plateformes (aucune popup ne suit). Au retour dans l'app, la
+  permission est relue : accordée, l'étape passe d'elle-même à la suivante.
+
+Autres règles :
+
 - Conditions introuvables (hors connexion) : la carte propose « Réessayer »,
-  le bouton devient « Continuer » sans rien enregistrer ; l'écran
-  d'acceptation habituel s'affichera après la connexion.
-- L'acceptation en attente ne vaut que pour le **premier compte** connecté
-  sur l'appareil, puis elle est effacée. Version plus récente publiée entre
-  temps : rien n'est envoyé, l'écran d'acceptation prend le relais.
-- « Plus tard » sur la localisation pose `user_location_fg_asked` : la
-  connexion ne la redemande pas ; le bandeau du home (`useLocationAccess`)
-  permet de l'activer plus tard. Notifications : switch Settings.
+  le bouton devient « Continuer » sans rien enregistrer ; l'étape reviendra à
+  la prochaine ouverture.
+- L'acceptation en attente (`legal_pending_acceptance`) ne vaut que pour le
+  **premier compte** connecté sur l'appareil, puis elle est effacée. Version
+  plus récente publiée entre temps : rien n'est envoyé, l'écran d'acceptation
+  de `LegalContext` prend le relais.
+- Le bandeau localisation du home reste coupé (`SHOW_LOCATION_BANNER = false`) :
+  le rappel, c'est l'étape à l'ouverture.
 
 ## Hors onboarding (demandés dans leur contexte)
 

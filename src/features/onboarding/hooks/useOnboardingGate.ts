@@ -1,73 +1,75 @@
 import { useAuth } from "@/src/features/auth/context/AuthContext";
 import { useCallback, useEffect, useState } from "react";
 import {
-  getOnboardingState,
-  OnboardingState,
-  peekOnboardingState,
-  setOnboardingState,
+  markOnboardingHandled,
+  onboardingHandledThisLaunch,
 } from "../services/onboardingStorage";
 import {
-  OnboardingStepId,
-  resolveOnboardingSteps,
+  buildOnboardingSteps,
+  DeviceOnboardingState,
+  OnboardingStep,
+  readDeviceOnboardingState,
 } from "../services/onboardingSteps";
 
 /**
- * - `loading` : etat de l'appareil ou session pas encore connus (sous le
- *               splash) : la porte couvre l'accueil, rien ne doit clignoter ;
- * - `active`  : premier lancement, etapes a parcourir ;
- * - `done`    : deja fait (ou compte deja connecte) : l'accueil s'affiche.
+ * - `loading` : session ou etat de l'appareil pas encore connus (sous le
+ *               splash) : la porte couvre l'ecran, rien ne doit clignoter ;
+ * - `active`  : au moins une etape a parcourir ;
+ * - `done`    : rien a demander (ou parcours fini) : l'app s'affiche.
  */
 export type OnboardingGateStatus = "loading" | "active" | "done";
 
 /**
- * Decide si l'onboarding s'affiche avant l'accueil, une seule fois par
- * installation. Un compte deja connecte au moment de la mise a jour n'y passe
- * jamais (`legacy`) : il a deja vu ces demandes a sa premiere connexion.
+ * Decide, UNE fois par ouverture de l'app, s'il faut passer par l'onboarding :
+ * chaque autorisation non accordee revient (conditions, notifications,
+ * localisation), connecte ou non. L'etat de l'appareil est lu des le montage,
+ * en parallele du chargement de la session : la decision tombe en meme temps
+ * que la session, sans attente visible.
  */
 export function useOnboardingGate() {
   const { loading, isSignedIn } = useAuth();
-  // undefined = lecture en cours ; null = jamais fait.
-  const [stored, setStored] = useState<OnboardingState | null | undefined>(
-    peekOnboardingState,
-  );
-  const [steps, setSteps] = useState<OnboardingStepId[] | null>(null);
+  const [handled, setHandled] = useState(onboardingHandledThisLaunch);
+  const [device, setDevice] = useState<DeviceOnboardingState | null>(null);
+  // Figees a la decision : une connexion pendant le parcours ne les change pas.
+  const [steps, setSteps] = useState<OnboardingStep[] | null>(null);
 
   useEffect(() => {
-    if (stored !== undefined) return;
+    if (handled) return;
     let cancelled = false;
-    getOnboardingState().then((value) => {
-      if (!cancelled) setStored(value);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [stored]);
-
-  useEffect(() => {
-    if (stored !== null || loading || steps) return;
-    if (isSignedIn) {
-      setOnboardingState("legacy");
-      setStored("legacy");
-      return;
-    }
-    let cancelled = false;
-    resolveOnboardingSteps()
-      .catch((): OnboardingStepId[] => ["legal"])
+    readDeviceOnboardingState()
+      .catch(
+        (): DeviceOnboardingState => ({
+          legalAccepted: true,
+          notifications: null,
+          location: null,
+        }),
+      )
       .then((next) => {
-        if (!cancelled) setSteps(next);
+        if (!cancelled) setDevice(next);
       });
     return () => {
       cancelled = true;
     };
-  }, [stored, loading, isSignedIn, steps]);
+  }, [handled]);
 
-  /** Fin du parcours : plus jamais affiche sur cet appareil. */
+  useEffect(() => {
+    if (handled || steps || loading || !device) return;
+    const next = buildOnboardingSteps(device, isSignedIn);
+    if (next.length === 0) {
+      markOnboardingHandled();
+      setHandled(true);
+      return;
+    }
+    setSteps(next);
+  }, [handled, steps, loading, device, isSignedIn]);
+
+  /** Fin du parcours : plus rien jusqu'a la prochaine ouverture de l'app. */
   const finish = useCallback(() => {
-    setOnboardingState("flow");
-    setStored("flow");
+    markOnboardingHandled();
+    setHandled(true);
   }, []);
 
-  const status: OnboardingGateStatus = stored
+  const status: OnboardingGateStatus = handled
     ? "done"
     : steps
       ? "active"

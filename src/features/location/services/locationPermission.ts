@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import { Platform } from "react-native";
 
@@ -12,15 +11,16 @@ import { Platform } from "react-native";
  * donnée, pourquoi, avec qui elle est partagée, puis un choix explicite.
  * iOS : la popup système affiche déjà le texte d'usage d'`app.json` ; l'écran
  * n'y sert qu'au lancement d'une course (`confirmDeliveryLocation`).
- * Premier lancement : l'étape « Localisation » de l'onboarding EST la
- * divulgation (option `disclosed`).
+ * Onboarding : l'étape « Localisation » EST la divulgation (option
+ * `disclosed`) ; elle revient à chaque ouverture tant que la permission n'est
+ * pas accordée. La connexion ne demande plus rien.
  *
  * Un émetteur minimal, sans état partagé.
  */
 
 /** Contexte de la demande : choisit le texte de l'écran de divulgation. */
 export type LocationPurpose =
-  /** Client, à la connexion : boutiques proches, offres de sa ville. */
+  /** Client, étape d'onboarding : boutiques proches, offres de sa ville. */
   | "nearby"
   /** Client, bouton GPS de l'adresse de livraison (commande). */
   | "address"
@@ -127,27 +127,33 @@ export const requestForegroundLocation = async (
   return status;
 };
 
-/** L'OS peut-il encore afficher sa popup « Pendant l'utilisation » ? */
-export const canAskForegroundLocation = async () => {
-  if (Platform.OS === "web") return false;
+/**
+ * Ce qu'il reste a faire pour obtenir « Pendant l'utilisation » :
+ * `null` = deja accordee (ou web, ou lecture impossible) ; `ask` = l'OS peut
+ * encore afficher sa popup ; `settings` = refusee definitivement, seuls les
+ * reglages du telephone peuvent la rendre.
+ */
+export const getForegroundLocationMode = async (): Promise<
+  "ask" | "settings" | null
+> => {
+  if (Platform.OS === "web") return null;
   try {
     const { status, canAskAgain } =
       await Location.getForegroundPermissionsAsync();
-    return status !== "granted" && canAskAgain;
+    if (status === "granted") return null;
+    return canAskAgain ? "ask" : "settings";
   } catch {
-    return false;
+    return null;
   }
 };
 
 /**
- * Proposition automatique de la position « boutiques proches » déjà faite
- * (onboarding, ou connexion pour un compte « legacy ») : jamais reproposée
- * automatiquement, seulement via le bandeau du home (`useLocationAccess`).
+ * Relit la permission (retour des reglages du telephone) : accordee, previent
+ * les abonnes (envoi de la position, pilule du header) et renvoie true.
  */
-const NEARBY_ASKED_KEY = "user_location_fg_asked";
-
-export const wasNearbyLocationAsked = async () =>
-  !!(await AsyncStorage.getItem(NEARBY_ASKED_KEY).catch(() => null));
-
-export const markNearbyLocationAsked = () =>
-  AsyncStorage.setItem(NEARBY_ASKED_KEY, "1").catch(() => {});
+export const refreshForegroundLocation = async () => {
+  const { status } = await Location.getForegroundPermissionsAsync();
+  if (status !== "granted") return false;
+  notifyForegroundLocationStatus(status);
+  return true;
+};

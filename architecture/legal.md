@@ -7,10 +7,11 @@ backend depuis la base (`GET /legal/current`, migration 077).
   `app/(tabs)/_layout.tsx`) : statut (`GET /legal/status`), texte, `accept()`
   (`POST /legal/accept`), `hasUpdate` (version plus récente que celle ouverte
   ou acceptée ; version ouverte gardée en `AsyncStorage` `legal_seen_version`).
-- **Avant connexion** : l'étape Conditions de l'onboarding ([onboarding.md](./onboarding.md))
-  lit `GET /legal/current` (public) et garde l'acceptation sur l'appareil
-  (`services/pendingAcceptance.ts`, clé `legal_pending_acceptance` : version +
-  date). À la connexion du premier compte, `LegalContext` l'envoie
+- **Avant connexion** : l'étape Conditions de l'onboarding ([onboarding.md](./onboarding.md),
+  à chaque ouverture tant qu'un visiteur ne les a pas acceptées sur l'appareil,
+  clé `onboarding_legal_version`) lit `GET /legal/current` (public) et garde
+  l'acceptation sur l'appareil (`services/pendingAcceptance.ts`, clé
+  `legal_pending_acceptance` : version + date). À la connexion du premier compte, `LegalContext` l'envoie
   (`applyPendingAcceptance` → `POST /legal/accept`) AVANT de publier le statut :
   l'écran bloquant ne s'affiche pas. Version différente de celle en vigueur ou
   déjà acceptée : attente effacée, rien n'est envoyé.

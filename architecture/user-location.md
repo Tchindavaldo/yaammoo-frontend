@@ -17,7 +17,7 @@ Sert au ciblage « Ma ville » des notifications boutique (voir
 | `src/features/location/hooks/useCurrentPlaceLabel.ts` | Libellé « Quartier, Arrondissement » de la pilule du header home via Nominatim (OSM : `neighbourhood`/`suburb` + `city_district`), repli géocodeur du téléphone ; seulement si l'utilisateur est à Banganté (zone desservie), sinon « Banganté, Cameroun » en dur (idem sans permission ou en échec) ; flag `SHOW_PLACE_OUTSIDE_SERVICE_AREA = true` (OTA) : lieu réel partout |
 | `src/features/location/hooks/useDeliveryTrackingSync.ts` | Livreur : mode livraison tant qu'une commande est `delivering` (monté par `DriverContext`) |
 | `src/features/location/components/LocationDisclosureModal.tsx` | Écran de divulgation avant une popup de localisation (Android, Google Play ; iOS : seulement au « Lancer » d'une course, sans « Non merci »), `<Modal>` monté dans `app/_layout.tsx` |
-| `src/features/location/services/locationPermission.ts` | `requestForegroundLocation(purpose, { disclosed })` : seul point de demande « Pendant l'utilisation », précédée de l'écran de divulgation (sauf `disclosed` : l'étape Localisation de l'onboarding EST la divulgation) ; `onForegroundLocationStatus` prévient après chaque demande ; `markNearbyLocationAsked` / `wasNearbyLocationAsked` |
+| `src/features/location/services/locationPermission.ts` | `requestForegroundLocation(purpose, { disclosed })` : seul point de demande « Pendant l'utilisation », précédée de l'écran de divulgation (sauf `disclosed` : l'étape Localisation de l'onboarding EST la divulgation) ; `onForegroundLocationStatus` prévient après chaque demande ; `getForegroundLocationMode()` (`ask` / `settings` / null) et `refreshForegroundLocation()` (retour des réglages) pour l'onboarding |
 | `src/features/location/config.ts` | Flags OTA : `SHOW_LOCATION_BANNER` (bandeau du home), `SHOW_PLACE_OUTSIDE_SERVICE_AREA` (lieu réel dans la pilule même hors de Banganté) |
 | `src/features/location/hooks/useLocationAccess.ts` | Statut pour le bandeau du home : `state` (`checking` / `granted` / `blocked`), `enable()` (redemande ou réglages) |
 | `src/features/location/utils/buildLocationPayload.ts` | Position + géocodage inverse → payload (partagé premier plan / tâche) ; `buildDriverPositionPayload` (sans géocodage) |
@@ -25,20 +25,20 @@ Sert au ciblage « Ma ville » des notifications boutique (voir
 | `src/features/location/services/driverLocationService.ts` | `POST /driver/location` (livreur en course) → `{ activeDeliveries }` |
 | `index.js` | Point d'entrée : importe la tâche **avant** `expo-router/entry` |
 | `app/_layout.tsx` | Appelle `capture("login")` **après** le setup notifications |
-| `src/features/onboarding/components/steps/LocationStep.tsx` | Premier lancement : divulgation + popup « Pendant l'utilisation », avant la connexion ([onboarding.md](./onboarding.md)) |
+| `src/features/onboarding/components/steps/LocationStep.tsx` | À chaque ouverture tant que « Pendant l'utilisation » manque : divulgation + popup, ou « Ouvrir les réglages » si refusée définitivement ([onboarding.md](./onboarding.md)) |
 
 ## Quand
 
 | Moment | `source` | Permission demandée ? | Limite |
 |---|---|---|---|
-| Premier lancement (onboarding, avant connexion) | — (rien n'est envoyé) | « Pendant l'utilisation » (étape Localisation) | — |
-| Connexion (chaque nouvel uid de la session, y compris au lancement déjà connecté) | `login` | Après l'onboarding : **aucune** (envoi si accordée). Compte « legacy » jamais sollicité : « Pendant l'utilisation » une fois (divulgation avant, Android). **Jamais « Toujours »** | aucune |
+| Ouverture de l'app (onboarding), tant que non accordée | — (envoi seulement si connecté, via `onForegroundLocationStatus`) | « Pendant l'utilisation » (étape Localisation, ou réglages du téléphone) | une fois par ouverture |
+| Connexion (chaque nouvel uid de la session, y compris au lancement déjà connecté) | `login` | **Aucune** (envoi si accordée). **Jamais « Toujours »** | aucune |
 | Retour au premier plan | `foreground` | non | 30 min depuis le dernier envoi réussi |
 | Livreur en course (mode livraison), tâche arrière-plan | — (`POST /driver/location`) + historique `background` / `foreground` | Au tap « Lancer » (`confirmDeliveryLocation`) : écran de partage puis « Pendant l'utilisation » si jamais tranchée, puis « Toujours » (iOS, une fois) | ~10 s et 15 m, envoi toutes les 8 s au plus ; historique 15 min |
 
-- **Ordre des popups** (premier lancement, onboarding) : conditions →
-  notifications → localisation « Pendant l'utilisation ». Jamais deux popups
-  en même temps ; la connexion ne fait ensuite que synchroniser.
+- **Ordre des popups** (onboarding, à chaque ouverture s'il en manque) :
+  conditions → notifications → localisation « Pendant l'utilisation ». Jamais
+  deux popups en même temps ; la connexion ne fait que synchroniser.
 - **Plus de suivi continu d'un utilisateur ordinaire** (l'ancien mode
   `normal` « Toujours » iOS, retiré le 19/12/2026) : sa position n'est envoyée
   qu'app ouverte. Un suivi lancé par une ancienne version est arrêté à la
@@ -153,11 +153,11 @@ localisation : quelle donnée, pourquoi, avec qui, puis un choix explicite
   sheets déjà ouvertes en `<Modal>` (adresse de livraison). « Non merci » ou
   retour = pas de popup système. iOS : pas d'écran (la popup affiche déjà le
   texte d'`app.json`).
-- **Contextes** (`purpose`) : `nearby` (bandeau du home ; connexion d'un
-  compte « legacy », une seule fois, clé `user_location_fg_asked`), `address`
+- **Contextes** (`purpose`) : `nearby` (bandeau du home, coupé par
+  `SHOW_LOCATION_BANNER`), `address`
   (`CheckoutLocationOverlay`, `GroupedLocationOverlay`), `shop`
   (`useShopPosition`), `delivery` (`confirmDeliveryLocation`, mentionne
   l'arrière-plan et la notification ; texte iOS propre, sans « Non merci »).
-- **Premier lancement** : l'étape Localisation de l'onboarding est elle-même
+- **Onboarding** : l'étape Localisation est elle-même
   la divulgation (quelle donnée, pourquoi, avec qui) : popup directe
   (`disclosed: true`).

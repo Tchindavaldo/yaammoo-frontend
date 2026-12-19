@@ -1500,5 +1500,8 @@
   "Impossible de charger les conditions. Touchez pour réessayer.": "Could not load the terms. Tap to try again.",
   "Lire": "Read",
   "J'ai lu": "I have read it",
-  "{{a}} sur {{b}}": "{{a}} of {{b}}"
+  "{{a}} sur {{b}}": "{{a}} of {{b}}",
+  "Activez les notifications": "Turn on notifications",
+  "Elles sont désactivées pour Yaammoo. Activez-les dans les réglages du téléphone pour suivre vos commandes en direct.": "They are turned off for Yaammoo. Turn them on in your phone settings to follow your orders live.",
+  "Elle est désactivée pour Yaammoo. Activez-la dans les réglages du téléphone pour voir les boutiques proches et remplir votre adresse.": "It is turned off for Yaammoo. Turn it on in your phone settings to see nearby shops and fill in your address."
 }

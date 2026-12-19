@@ -1,10 +1,10 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
-// Etape « Conditions » (la premiere) : lecture des conditions d'utilisation
-// et de la politique de confidentialite, deux cases, puis « Accepter ».
-// Personne n'est connecte : l'acceptation est gardee sur l'appareil
-// (`savePendingAcceptance`) et envoyee au backend par `LegalContext` a la
-// premiere connexion. Sans texte (hors connexion) : l'etape se passe et
-// l'ecran d'acceptation habituel s'affichera apres la connexion.
+// Etape « Conditions » (la premiere, visiteur non connecte seulement) :
+// lecture des conditions d'utilisation et de la politique de confidentialite,
+// deux cases, puis « Accepter ». Personne n'est connecte : l'acceptation est
+// gardee sur l'appareil (`savePendingAcceptance`) et envoyee au backend par
+// `LegalContext` a la premiere connexion. Sans texte (hors connexion) :
+// l'etape se passe et reviendra a la prochaine ouverture.
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -12,6 +12,7 @@ import { savePendingAcceptance } from "@/src/features/legal/services/pendingAcce
 import { DS } from "@/src/theme/ds";
 import { dateLocale, t, useLanguage } from "@/src/i18n";
 import { useLegalDocumentPreview } from "../../hooks/useLegalDocumentPreview";
+import { setLocalLegalVersion } from "../../services/onboardingStorage";
 import { OnboardingHero } from "../OnboardingHero";
 import { OnboardingLegalReader } from "../OnboardingLegalReader";
 import { OnboardingPrimaryButton, OnboardingStepFrame } from "../OnboardingStepFrame";
@@ -48,7 +49,12 @@ export function LegalStep({ heroHeight, onNext }: StepProps) {
   const accept = async () => {
     if (!document) return;
     setBusy(true);
-    await savePendingAcceptance(document.version);
+    // Envoyee au backend a la connexion ; gardee aussi sur l'appareil pour ne
+    // plus redemander les conditions a ce visiteur aux prochaines ouvertures.
+    await Promise.all([
+      savePendingAcceptance(document.version),
+      setLocalLegalVersion(document.version),
+    ]);
     onNext();
   };
 

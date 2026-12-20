@@ -1,15 +1,10 @@
 // Numéro de commande (DLA-MA2-0012) et de groupe (DLA-MA2-G007), posés par le backend au
-// départ en livraison (migration 107). Puces des fiches : seulement en livraison et terminées
-// (orderNumberOf). Lignes de liste client et marchand : dès que le numéro existe (listNumberOf).
+// paiement (migration 107). Affichés dès qu'ils existent : puces des fiches client
+// (orderNumberOf) et marchand (merchantChipNumberOf), lignes de liste (listNumberOf).
 import { Commande } from "@/src/types";
 
-const SHOWN = ["delivering", "delivered"];
-
-const shown = (o?: Commande | null) => !!o && SHOWN.includes(String(o.status || "").toLowerCase());
-
-/** Numéro d'une commande à afficher, null avant la livraison ou sans numéro. */
-export const orderNumberOf = (o?: Commande | null): string | null =>
-  shown(o) && o!.orderNumber ? o!.orderNumber : null;
+/** Numéro d'une commande à afficher dans les puces de la fiche client, null sans numéro. */
+export const orderNumberOf = (o?: Commande | null): string | null => o?.orderNumber ?? null;
 
 /**
  * Libellé d'une ligne de liste (client et marchand, en attente / en cours / terminées) : numéro

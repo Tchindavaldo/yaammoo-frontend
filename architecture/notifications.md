@@ -429,3 +429,5 @@ systeme (alerte, bandeau, liste) ; `addNotificationReceivedListener` montre `tit
 le toast global (`showToast`, haut de l'ecran, glissable), comme WhatsApp. App en arriere-plan
 ou fermee : push systeme habituelle, a chaque message. Les reponses du support ne declenchent
 aucune push (backend, `architecture/support.md`).
+
+Chat support ouvert (`isSupportChatOpen`, `features/support/services/openSupportThread.ts`) : une notification de type `Support` n'affiche ni bandeau ni son, la reponse se voit deja dans le chat.

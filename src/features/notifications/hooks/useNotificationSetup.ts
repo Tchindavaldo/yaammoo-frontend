@@ -4,6 +4,10 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import { AppState, Platform } from "react-native";
 import { showToast } from "@/src/services/globalToast";
+import { isSupportChatOpen } from "../../support/services/openSupportThread";
+
+/** Notification du support (type `Support`) alors que le chat est ouvert : rien a montrer. */
+const inOpenSupportChat = (data: any): boolean => data?.type === "Support" && isSupportChatOpen();
 import { useAuth } from "../../auth/context/AuthContext";
 import axios from "axios";
 import { Config } from "@/src/api/config";
@@ -32,7 +36,7 @@ Notifications.setNotificationHandler({
     const foreground = AppState.currentState === "active";
     return {
       shouldShowAlert: mine && !foreground,
-      shouldPlaySound: mine,
+      shouldPlaySound: mine && !inOpenSupportChat(n.request.content.data),
       shouldSetBadge: mine,
       shouldShowBanner: mine && !foreground,
       shouldShowList: mine && !foreground,
@@ -99,7 +103,7 @@ export const useNotificationSetup = () => {
       const target = (data as any)?.userId;
       const me = auth.currentUser?.uid;
       if (target && me && target !== me) return;
-      if (AppState.currentState !== "active") return;
+      if (AppState.currentState !== "active" || inOpenSupportChat(data)) return;
       const text = [title, body].filter(Boolean).join(" : ");
       if (text) showToast(text, "info", 4000);
     });

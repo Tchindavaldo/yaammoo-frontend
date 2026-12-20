@@ -27,7 +27,7 @@ import {
   computeItemsTotal,
 } from "./MerchantOrderMontantTab";
 import { DS } from "@/src/theme/ds";
-import { merchantListNumberOf } from "../../orders/utils/orderNumber";
+import { listNumberOf } from "../../orders/utils/orderNumber";
 import { buildGroupLabel, dishesLabel } from "./merchantOrderCardLabel";
 import { t, useLanguage } from "@/src/i18n";
 
@@ -304,10 +304,8 @@ export const MerchantOrderCard: React.FC<MerchantOrderCardProps> = ({
     ? computeGrandTotal(groupedOrders)
     : order.total || 0;
 
-  // Numéro de commande (ou de groupe) à la place du montant ; le montant passe alors dans le
-  // libellé, après le nombre. Sans numéro : affichage inchangé (montant en titre).
-  const listNumber = merchantListNumberOf(order, groupedOrders);
-  const labelAmount = listNumber ? totalPrice : null;
+  // Numéro de commande (ou de groupe) à la place du montant. Sans numéro : montant en titre.
+  const listNumber = listNumberOf(order, groupedOrders);
   const userRank = (order as any).rank || 1;
   const menuImage =
     (order.menu as any)?.coverImage || (order.menu as any)?.image;
@@ -384,10 +382,10 @@ export const MerchantOrderCard: React.FC<MerchantOrderCardProps> = ({
               <Text style={styles.summaryPrice}>{listNumber ?? `${totalPrice} F`}</Text>
               <Text style={styles.summaryName} numberOfLines={1}>
                 {groupedOrders
-                  ? ` ${buildGroupLabel(order, groupedOrders.length, labelAmount)}`
+                  ? ` ${buildGroupLabel(order, groupedOrders.length)}`
                   : pickedCount > 0
-                    ? ` ${buildGroupLabel(order, 1, labelAmount)}`
-                    : dishesLabel(order, quantity, labelAmount)}
+                    ? ` ${buildGroupLabel(order, 1)}`
+                    : dishesLabel(order, quantity)}
               </Text>
             </View>
             <View style={styles.rankContainer}>

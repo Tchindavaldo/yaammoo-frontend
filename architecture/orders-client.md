@@ -513,12 +513,12 @@ servi tel quel).
 ## Numéro de commande et de groupe (backend migration 107)
 
 - `Commande.orderNumber` (DLA-MA2-0012) et `groupNumber` (DLA-MA2-G007), posés par le
-  backend au départ en livraison. Affichés seulement en livraison et livrées
-  (`utils/orderNumber.ts`) :
-  - ligne de liste (`ClientOrderCard`) : numéro du groupe pour une ligne groupée, sinon
-    numéro de la commande, à la place du montant (montant gardé avant la livraison ou
-    sans numéro) ;
-  - puces de la fiche (`OrderSheetHeader`) : numéro de chaque commande au lieu de « Cmd N ».
+  backend au départ en livraison (`utils/orderNumber.ts`) :
+  - ligne de liste (`ClientOrderCard`, `listNumberOf`) : numéro du groupe pour une ligne
+    groupée, sinon numéro de la commande, à la place du montant, dans tous les onglets (en
+    attente, en cours, terminées), dès que le numéro existe. Montant gardé sans numéro ;
+  - puces de la fiche (`OrderSheetHeader`, `orderNumberOf`) : numéro de chaque commande au
+    lieu de « Cmd N », seulement en livraison et livrées.
 - Fiche ouverte sur un groupe (`CartStatusPanel` → `hooks/useLiveSheetGroup.ts`) : le
   groupe est relu en direct dans la liste ; une commande livrée sort des puces, la fiche
   se ferme quand le groupe est vide.

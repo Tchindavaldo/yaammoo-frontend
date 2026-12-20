@@ -9,6 +9,7 @@ import type {
 } from "../types/support.types";
 import { t, useLanguage } from "@/src/i18n";
 import { playChatSound } from "@/src/services/audio/chatSound";
+import { setOpenSupportThread } from "../services/openSupportThread";
 
 interface Options {
   userId?: string;
@@ -66,6 +67,12 @@ export const useSupportConversation = ({
     return () => {
       cancelled = true;
     };
+  }, [thread]);
+
+  // Chat ouvert : aucune notification (ni bandeau ni son) tant qu'on est dedans.
+  useEffect(() => {
+    setOpenSupportThread(thread?.id ?? "new");
+    return () => setOpenSupportThread(null);
   }, [thread]);
 
   // Temps réel : n'accepte que les messages du fil affiché.

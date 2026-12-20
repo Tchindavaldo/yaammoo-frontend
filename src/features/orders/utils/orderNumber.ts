@@ -22,3 +22,13 @@ export const listNumberOf = (order: Commande, group?: Commande[] | null): string
   }
   return orderNumberOf(order);
 };
+
+/**
+ * Liste marchand : numéro du groupe pour une ligne groupée, sinon numéro de la commande, dès
+ * qu'il existe (sans filtre de statut : le backend ne le pose qu'au départ en livraison, et les
+ * données de test en portent aussi en attente). null = garder l'affichage du montant.
+ */
+export const merchantListNumberOf = (order: Commande, group?: Commande[] | null): string | null => {
+  if (group && group.length > 1) return group.find((o) => o.groupNumber)?.groupNumber ?? null;
+  return order.orderNumber ?? null;
+};

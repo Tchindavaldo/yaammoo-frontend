@@ -28,6 +28,8 @@ interface DriverInfoTabProps {
   order: Commande;
   /** false = lecture seule (marchand). Le backend décide via profile.canRate. */
   allowRating?: boolean;
+  /** Logo de la boutique, au centre du QR de livraison (client). */
+  shopLogo?: string;
 }
 
 /**
@@ -41,6 +43,7 @@ interface DriverInfoTabProps {
 export const DriverInfoTab: React.FC<DriverInfoTabProps> = ({
   order,
   allowRating = true,
+  shopLogo,
 }) => {
   useLanguage();
   const rawDriverId = (order as any).driverId as string | undefined;
@@ -316,7 +319,7 @@ export const DriverInfoTab: React.FC<DriverInfoTabProps> = ({
         </View>
 
         <View style={{ flex: 1 }}>
-          <DeliveryStateCard isDelivered={isDelivered} orderId={order.id} fallbackValue={qrValue} fetchLink={allowRating} />
+          <DeliveryStateCard isDelivered={isDelivered} orderId={order.id} fallbackValue={qrValue} fetchLink={allowRating} shopLogo={shopLogo} />
         </View>
       </View>
 

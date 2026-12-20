@@ -450,6 +450,8 @@ Visible si `status === delivering || status === delivered`.
 - **Notation** : bouton « Noter » apparaît si `profile?.canRate` (scope `public` pour livreur, `client` pour marchand)
 - QR code (delivering) ou BikeAnimation + « Livré » (delivered) — le QR client = lien WhatsApp
   « LIVRÉ <orderId> <code> » (`GET /order/:orderId/delivery-code`), voir [driver.md](driver.md)
+  Logo de la boutique au centre (`boutique.logo`, passé par `OrderBottomSheet` → `DriverInfoTab`
+  → `DeliveryStateCard`), logo de l'app sinon ; correction d'erreur `H`.
 
 ### Tab Noter (`RateMenuTab`)
 Visible si `status === delivered && menuId existe`.
@@ -517,6 +519,8 @@ servi tel quel).
   - ligne de liste (`ClientOrderCard`, `listNumberOf`) : numéro du groupe pour une ligne
     groupée, sinon numéro de la commande, à la place du montant, dans tous les onglets (en
     attente, en cours, terminées), dès que le numéro existe. Montant gardé sans numéro ;
+  - titre de la fiche (`OrderSheetHeader`) : commande seule → son numéro (sinon le nom de la
+    boutique), avec lieu + heure dessous (`utils/deliveryHeadline.ts`) ;
   - puces de la fiche (`OrderSheetHeader`, `orderNumberOf`) : numéro de chaque commande au
     lieu de « Cmd N », dès qu'il existe (« Cmd N » sans numéro).
 - Fiche ouverte sur un groupe (`CartStatusPanel` → `hooks/useLiveSheetGroup.ts`) : le

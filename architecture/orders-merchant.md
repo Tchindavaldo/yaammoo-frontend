@@ -658,3 +658,12 @@ Provider qui expose :
 - Les commandes reçues arrivent via socket `newFastFoodOrders` (statut `pending`)
 - Avancer une commande : appel `PUT /order/tabs/:userId` ou via `MerchantContext`
 - Lancer une livraison : passe au statut `delivering` → émet `newPeriodKeyDelivering` / `newClientIdDelivering` aux clients concernés
+
+## Pastille « X commandes futures » (accueil marchand)
+
+`profile/components/shop-hero/ShopOrdersSection.tsx` (section Commandes de `MerchantHome`) :
+à droite de « Commandes · Aujourd'hui », une pastille compte les commandes à traiter
+(`pending`, `processing`, `finished`) d'un jour postérieur à aujourd'hui (jour ISO de
+livraison, sinon de création, même calcul que `OrderManagePanel`). Masquée à 0. Le tap ouvre
+l'onglet Commandes (`/(tabs)/boutique`) avec `params.date` = le prochain jour concerné :
+`boutique.tsx` le lit (`useLocalSearchParams`) et pose `selectedDate`.

@@ -1522,5 +1522,7 @@
   "Scannez le QR code du client": "Scan the customer's QR code",
   "Autorisez la caméra pour scanner le QR code du client.": "Allow the camera to scan the customer's QR code.",
   "Ce n'est pas le QR de livraison du client": "This is not the customer's delivery QR",
-  "Impossible d'ouvrir WhatsApp": "Could not open WhatsApp"
+  "Impossible d'ouvrir WhatsApp": "Could not open WhatsApp",
+  "{{a}} commandes futures": "{{a}} upcoming orders",
+  "1 commande future": "1 upcoming order"
 }

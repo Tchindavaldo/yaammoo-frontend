@@ -87,10 +87,14 @@ export default function MerchantOrderBottomSheet({
   // Le header liste les ZONES, la barre sous les onglets les « Cmd » de la zone
   // sélectionnée. L'onglet Montant est donc toujours celui d'UNE zone, quelle
   // que soit la Cmd choisie — jamais un mélange de zones.
+  // Chip de zone : nom de la zone (coordonnées s'il n'y en a pas), suivi de l'heure pour un
+  // créneau (« Bastos 13h ») ; express : le nom seul (le champ Créneau dit déjà Express).
   const zoneOf = useCallback((o: Commande | null | undefined): string => {
     const d = (o as any)?.delivery;
     if (!d || d.status !== true) return tr("Sur place");
-    return d.zone || d.location || tr("Zone inconnue");
+    const place = d.zone || d.location || tr("Zone inconnue");
+    const time = d.type === 'express' ? '' : d.time || d.hour || '';
+    return time ? `${place} ${time}` : place;
   }, []);
 
   const zones = useMemo(() => {
@@ -223,6 +227,7 @@ export default function MerchantOrderBottomSheet({
   const billableDelivery =
     deliveryOffered || deliveryGrouped ? 0 : (user?.deliveryPrice ?? 0);
   const hasMultiple = allOrders && allOrders.length > 1;
+  const showCmdBar = !!hasMultiple && zoneEntries.length > 0;
 
   // Groupe ABSOLU de la commande affichée : toutes les commandes de la boutique
   // partageant sa clé de groupage, tous statuts confondus. Le récap de l'onglet
@@ -303,10 +308,9 @@ export default function MerchantOrderBottomSheet({
         <Animated.View
           style={[
             styles.sheet,
-            zones.length > 1 && { height: SHEET_HEIGHT + CMD_BAR_HEIGHT },
             // Hauteur augmentée de l'inset bas : la barre de navigation
             // système recouvrait le bas du sheet.
-            { height: (zones.length > 1 ? SHEET_HEIGHT + CMD_BAR_HEIGHT : SHEET_HEIGHT) + insets.bottom, paddingBottom: insets.bottom },
+            { height: (showCmdBar ? SHEET_HEIGHT + CMD_BAR_HEIGHT : SHEET_HEIGHT) + insets.bottom, paddingBottom: insets.bottom },
             { transform: [{ translateY }] },
           ]}
         >
@@ -316,9 +320,6 @@ export default function MerchantOrderBottomSheet({
             zones={zones}
             selectedZone={selectedZone}
             onSelectZone={selectZone}
-            orderList={orderList}
-            selectedOrderIdx={selectedOrderIdx}
-            onSelectOrder={setSelectedOrderIdx}
             panHandlers={panResponder.panHandlers}
             onDelete={cancel.ask}
           />
@@ -352,10 +353,10 @@ export default function MerchantOrderBottomSheet({
             ))}
           </View>
 
-          {/* Multi-zones seulement : le header porte les zones, cette barre les
-              « Cmd » de la zone choisie (affichée même s'il n'y en a qu'une).
-              Zone unique → les chips Cmd restent dans le header, comme avant. */}
-          {zones.length > 1 && zoneEntries.length > 0 && (
+          {/* Chips de commandes (numéros) sous les onglets dès qu'il y a plusieurs commandes :
+              celles de la zone choisie (multi-zones, affichée même s'il n'y en a qu'une), ou
+              toutes (zone unique, le header porte alors la ligne lieu + heure). */}
+          {showCmdBar && (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}

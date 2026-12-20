@@ -4,7 +4,6 @@
 import { Commande } from '@/src/types';
 import { DS } from "@/src/theme/ds";
 import { t as tr } from "@/src/i18n";
-import { pickupLabel } from "@/src/features/checkout/utils/pickupHours";
 
 export type OrderItem = {
   name: string;
@@ -32,6 +31,8 @@ export type DeliveryUser = {
   note: string;
   voiceNoteUri: string;
   zone: string;
+  /** Ligne sous le nom (zone unique) : « Livrée à Bastos à 13h », « Récupérée sur place à 12:30 ». */
+  headline: string;
   deliveryPrice: number;
   orders: OrderItem[];
 };
@@ -85,6 +86,19 @@ export function buildItems(order: Commande): OrderItem[] {
   return items;
 }
 
+// ─── Ligne sous le nom : lieu + heure selon le choix du client ───────────────
+function buildHeadline(order: Commande): string {
+  const d = order.delivery as any;
+  const time = d?.time || d?.hour || '';
+  if (d?.status !== true) {
+    return time ? tr("Récupérée sur place à {{a}}", { a: time }) : tr("Récupérée sur place");
+  }
+  const place = d?.zone || d?.location || '';
+  if (!place) return time && d?.type !== 'express' ? tr("Livrée à {{a}}", { a: time }) : tr("Livraison express");
+  if (d?.type === 'express') return tr("Livraison express à {{a}}", { a: place });
+  return time ? tr("Livrée à {{a}} à {{b}}", { a: place, b: time }) : tr("Livrée à {{a}}", { a: place });
+}
+
 // ─── Construit le DeliveryUser à partir d'une Commande ───────────────────────
 export function buildUser(order: Commande): DeliveryUser {
   const first = order.userData?.firstName || 'Client';
@@ -102,9 +116,9 @@ export function buildUser(order: Commande): DeliveryUser {
     orderCount: (order as any).rank || 1,
     rating: 4,
     phone: order.delivery?.phone || order.userData?.phoneNumber?.toString() || tr("Non fourni"),
-    // Retrait : "Sur place · sam. 15 nov. · 14:30" (jour + heure de passage).
+    // Type seul : « Sur place », « Express » ou la période. Lieu et heure : `headline`.
     creneau: !order.delivery?.status
-      ? pickupLabel(order.delivery?.date, order.delivery?.time)
+      ? tr("Sur place")
       : order.delivery?.type === 'express'
         ? 'Express'
         : tr("Période ({{a}})", { a: order.delivery?.time || tr("Dès que possible") }),
@@ -114,6 +128,7 @@ export function buildUser(order: Commande): DeliveryUser {
     note: order.delivery?.note || tr("Aucune note de livraison."),
     voiceNoteUri: order.delivery?.voiceNoteUri || '',
     zone: (order.delivery as any)?.zone || '',
+    headline: buildHeadline(order),
     deliveryPrice: Number((order.delivery as any)?.prix) || 0,
     orders: buildItems(order),
   };

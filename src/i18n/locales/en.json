@@ -1505,5 +1505,10 @@
   "Elle est désactivée pour Yaammoo. Activez-la dans les réglages du téléphone pour voir les boutiques proches et remplir votre adresse.": "It is turned off for Yaammoo. Turn it on in your phone settings to see nearby shops and fill in your address.",
   "Touchez l'œil pour afficher le texte.": "Tap the eye to show the text.",
   "Impossible de charger les conditions. Vérifiez votre connexion.": "Couldn't load the terms. Check your connection.",
-  "Afficher les conditions": "Show the terms"
+  "Afficher les conditions": "Show the terms",
+  "Récupérée sur place à {{a}}": "Picked up at the shop at {{a}}",
+  "Récupérée sur place": "Picked up at the shop",
+  "Livrée à {{a}}": "Delivered to {{a}}",
+  "Livrée à {{a}} à {{b}}": "Delivered to {{a}} at {{b}}",
+  "Livraison express à {{a}}": "Express delivery to {{a}}"
 }

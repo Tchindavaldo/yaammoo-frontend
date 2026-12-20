@@ -12,6 +12,9 @@ import { ShopPeriodSheet } from "./ShopPeriodSheet";
 /**
  * « Nouveau design » : section Commandes (maquette O5), 6 statuts en grille
  * 3 colonnes + « Tout voir » vers la page commandes marchand.
+ * « Tout voir » reduit a son icone (chevron) pour laisser la place a la pastille.
+ * Pastille « X commandes futures » a droite du titre (commandes a traiter apres aujourd'hui) :
+ * ouvre la page commandes sur le prochain jour concerne (param `date`).
  * Commandes de la boutique (MerchantContext) sur la periode choisie (defaut :
  * aujourd'hui ; appui sur le titre = choix de la date). Jour d'une commande =
  * date de livraison / retrait (a defaut, date de creation). Hors panier.
@@ -46,8 +49,27 @@ export function ShopOrdersSection() {
     return TILES.map((tile) => list.filter((o: any) => tile.match(String(o.status || ""), o.delivery?.status === true)).length);
   }, [orders, period]);
   const label = period.from === period.to && period.from === todayISO ? t("Aujourd'hui") : periodLabel(period);
+  // Commandes FUTURES (après aujourd'hui, encore à traiter : en attente, en cours, prêtes).
+  // Même calcul de jour que la page commandes (OrderManagePanel) : date ISO de livraison,
+  // sinon de création. `next` = jour le plus proche, ouvert au tap.
+  const future = useMemo(() => {
+    const dayOf = (o: any) => {
+      const raw = o?.delivery?.date || o?.createdAt || "";
+      const d = new Date(raw);
+      return raw && !isNaN(d.getTime()) ? d.toISOString().substring(0, 10) : "";
+    };
+    const today = new Date().toISOString().substring(0, 10);
+    const days = (orders || [])
+      .filter((o: any) => ["pending", "processing", "finished"].includes(String(o?.status || "")))
+      .map(dayOf)
+      .filter((d) => d > today)
+      .sort();
+    return { count: days.length, next: days[0] || null };
+  }, [orders]);
   // Onglet « Commandes » du marchand (navbar visible), pas la page plein ecran.
   const open = () => router.navigate("/(tabs)/boutique");
+  const openFuture = () =>
+    future.next && router.navigate({ pathname: "/(tabs)/boutique", params: { date: future.next } });
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6 }}>
@@ -58,9 +80,24 @@ export function ShopOrdersSection() {
           </Text>
           <Ionicons name="chevron-down" size={13} color={DS.faint} />
         </Pressable>
-        <Pressable onPress={open} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-          <Text style={{ fontSize: 13, fontWeight: "600", color: DS.accentInk }}>{t("Tout voir")}</Text>
-          <Ionicons name="chevron-forward" size={14} color={DS.accentInk} />
+        {future.count > 0 && (
+          // Pastille « X commandes futures » : ouvre la page commandes sur le prochain jour concerné.
+          <Pressable
+            onPress={openFuture}
+            hitSlop={6}
+            accessibilityRole="button"
+            style={{ marginLeft: 6, marginRight: "auto", flexShrink: 1, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: DS.surface }}
+          >
+            <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: "600", color: DS.accentInk }}>
+              {future.count > 1
+                ? t("{{a}} commandes futures", { a: future.count })
+                : t("1 commande future")}
+            </Text>
+          </Pressable>
+        )}
+        {/* « Tout voir » réduit à son icône : la place va à la pastille des commandes futures. */}
+        <Pressable onPress={open} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Tout voir")} style={{ marginLeft: 6 }}>
+          <Ionicons name="chevron-forward" size={18} color={DS.accentInk} />
         </Pressable>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

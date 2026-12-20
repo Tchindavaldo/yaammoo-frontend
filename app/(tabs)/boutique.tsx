@@ -1,6 +1,7 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeContext";
 import React, { useState, useMemo, useEffect } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import {
   View,
   Text,
@@ -40,6 +41,11 @@ export default function BoutiqueScreen() {
   // État date remonté ici : le panel filtre, et le sous-titre du header indique
   // le jour affiché (le CHOIX de date passe par le bottom sheet de filtres).
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  // Ouverture depuis la pastille « X commandes futures » de l'accueil : jour à afficher.
+  const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
+  useEffect(() => {
+    if (typeof dateParam === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) setSelectedDate(dateParam);
+  }, [dateParam]);
 
   // Onglet de statut actif + nb de commandes affichées, pour la pilule du header.
   const [statusInfo, setStatusInfo] = useState<{ label: string; count: number; amount: number }>(

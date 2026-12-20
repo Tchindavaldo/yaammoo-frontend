@@ -8,6 +8,7 @@ import { Notification } from '../context/NotificationContext';
 import { useNotifications } from '../hooks/useNotifications';
 import { getNotificationIcon } from '../utils/notificationRouting';
 import { t, dateLocale, useLanguage } from "@/src/i18n";
+import { ReceiptCheckAnswer } from './ReceiptCheckAnswer';
 
 interface NotificationItemProps {
   notification: Notification;
@@ -67,6 +68,10 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({ notification
           <Text style={styles.message} numberOfLines={1}>{message}</Text>
           {!read && <View style={styles.unreadDot} />}
         </View>
+        {/* Livraison sans scan : Oui / Non directement dans la liste (pas sur la commande). */}
+        {notification.type === 'order_receipt_check' && notification.orderId ? (
+          <ReceiptCheckAnswer orderId={notification.orderId} />
+        ) : null}
       </View>
     </TouchableOpacity>
   );

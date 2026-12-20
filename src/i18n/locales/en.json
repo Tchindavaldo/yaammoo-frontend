@@ -1510,5 +1510,12 @@
   "Récupérée sur place": "Picked up at the shop",
   "Livrée à {{a}}": "Delivered to {{a}}",
   "Livrée à {{a}} à {{b}}": "Delivered to {{a}} at {{b}}",
-  "Livraison express à {{a}}": "Express delivery to {{a}}"
+  "Livraison express à {{a}}": "Express delivery to {{a}}",
+  "Merci, réponse envoyée.": "Thanks, answer sent.",
+  "Merci. L'équipe Yaammoo s'en occupe.": "Thanks. The Yaammoo team is on it.",
+  "Réponse impossible. Réessayez.": "Could not send the answer. Try again.",
+  "Réglé, merci.": "Settled, thank you.",
+  "Votre réponse : commande reçue.": "Your answer: order received.",
+  "Votre réponse : commande pas reçue.": "Your answer: order not received.",
+  "Oui, reçue": "Yes, received"
 }

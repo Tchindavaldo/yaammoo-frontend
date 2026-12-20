@@ -667,3 +667,4 @@ Provider qui expose :
 livraison, sinon de création, même calcul que `OrderManagePanel`). Masquée à 0. Le tap ouvre
 l'onglet Commandes (`/(tabs)/boutique`) avec `params.date` = le prochain jour concerné :
 `boutique.tsx` le lit (`useLocalSearchParams`) et pose `selectedDate`.
+« Tout voir » est réduit à son icône (chevron) pour laisser la place à la pastille.

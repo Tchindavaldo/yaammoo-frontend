@@ -4,9 +4,6 @@ import { DS } from "@/src/theme/ds";
 
 // iOS aligne sur le sheet client (450) ; Android garde 490.
 export const SHEET_HEIGHT = Platform.OS === 'ios' ? 450 : 490;
-// Hauteur de la barre de chips « Cmd » (chip 24 + paddings 8/8 + trait) : le
-// sheet grandit d'autant quand elle est affichee, pour ne rien rogner en bas.
-export const CMD_BAR_HEIGHT = 41;
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 export const styles = StyleSheet.create({
@@ -55,15 +52,6 @@ export const styles = StyleSheet.create({
   // Barre des « Cmd » de la zone, juste sous les onglets.
   // Le contenu de l'onglet a déjà son propre padding haut : on remonte la barre
   // dessus (marge négative) pour resserrer l'écart, sans toucher aux chips.
-  zoneCmdBar: {
-    flexGrow: 0,
-    borderBottomWidth: 1,
-    borderBottomColor: DS.gray100,
-    marginBottom: -10,
-  },
-  zoneCmdScroll: {
-    flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingVertical: 8,
-  },
   cmdChipText: { fontSize: 11, fontWeight: '700', color: '#6B7280' },
   cmdChipTextActive: { color: '#FFFFFF' },
   cmdMore: {

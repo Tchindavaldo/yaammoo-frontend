@@ -1505,5 +1505,22 @@
   "Elle est désactivée pour Yaammoo. Activez-la dans les réglages du téléphone pour voir les boutiques proches et remplir votre adresse.": "It is turned off for Yaammoo. Turn it on in your phone settings to see nearby shops and fill in your address.",
   "Touchez l'œil pour afficher le texte.": "Tap the eye to show the text.",
   "Impossible de charger les conditions. Vérifiez votre connexion.": "Couldn't load the terms. Check your connection.",
-  "Afficher les conditions": "Show the terms"
+  "Afficher les conditions": "Show the terms",
+  "Récupérée sur place à {{a}}": "Picked up at the shop at {{a}}",
+  "Récupérée sur place": "Picked up at the shop",
+  "Livrée à {{a}}": "Delivered to {{a}}",
+  "Livrée à {{a}} à {{b}}": "Delivered to {{a}} at {{b}}",
+  "Livraison express à {{a}}": "Express delivery to {{a}}",
+  "Merci, réponse envoyée.": "Thanks, answer sent.",
+  "Merci. L'équipe Yaammoo s'en occupe.": "Thanks. The Yaammoo team is on it.",
+  "Réponse impossible. Réessayez.": "Could not send the answer. Try again.",
+  "Réglé, merci.": "Settled, thank you.",
+  "Votre réponse : commande reçue.": "Your answer: order received.",
+  "Votre réponse : commande pas reçue.": "Your answer: order not received.",
+  "Oui, reçue": "Yes, received",
+  "Scanner le QR du client": "Scan the customer's QR",
+  "Scannez le QR code du client": "Scan the customer's QR code",
+  "Autorisez la caméra pour scanner le QR code du client.": "Allow the camera to scan the customer's QR code.",
+  "Ce n'est pas le QR de livraison du client": "This is not the customer's delivery QR",
+  "Impossible d'ouvrir WhatsApp": "Could not open WhatsApp"
 }

@@ -47,7 +47,7 @@ yaammoo/src/features/orders/
     ├── DriverInfoTab.tsx      # Tab « Livreur » (infos + stats + notation livreur)
     ├── RateMenuTab.tsx        # Tab « Noter » (image plat + stats + notation plat)
     ├── OrderBottomSheet.tsx   # Bottom sheet détail d'une commande (assemblage : animations, onglets)
-    ├── OrderSheetHeader.tsx   # En-tête du sheet : avatar boutique, adresse ou chips « Cmd N » (+N), ou numéro de commande dès la livraison
+    ├── OrderSheetHeader.tsx   # En-tête du sheet : avatar boutique, adresse ou chips « Cmd N » (+N), ou numéro de commande dès qu'il existe
     ├── OrderSheetTabBar.tsx   # Barre d'onglets (défile si trop d'onglets)
     ├── OrderLivraisonTab.tsx  # Tab « Livraison » (+ bouton d'annulation en bas)
     ├── OrderCancelButton.tsx  # « Annuler la commande » (pending) : devis GET /order/cancel-quote, puis PUT /order cancelByUser ; boutique WhatsApp : demande au marchand (cancelRequest) ; bouton colle sous le contenu ; la confirmation (`OrderCancelConfirm`, design StaffConfirmDialog, état dans `hooks/useOrderCancel`) remplace TOUT le contenu de l onglet Livraison
@@ -448,8 +448,15 @@ sert aussi au marchand (`MerchantOrderBottomSheet`), R16.
 Visible si `status === delivering || status === delivered`.
 - Infos livreur (nom, note, stats) ou infos marchand si c'est lui qui livre
 - **Notation** : bouton « Noter » apparaît si `profile?.canRate` (scope `public` pour livreur, `client` pour marchand)
-- QR code (delivering) ou BikeAnimation + « Livré » (delivered) — le QR client = lien WhatsApp
+- QR code seul, sans code écrit dessous (delivering), ou BikeAnimation + « Livré » (delivered) — le QR client = lien WhatsApp
   « LIVRÉ <orderId> <code> » (`GET /order/:orderId/delivery-code`), voir [driver.md](driver.md)
+  Logo de la boutique au centre (`boutique.logo`, passé par `OrderBottomSheet` → `DriverInfoTab`
+  → `DeliveryStateCard`), logo de l'app sinon ; correction d'erreur `H`.
+- Vue marchand / livreur (`allowRating={false}`, fiche `MerchantOrderBottomSheet`) : à la
+  place du QR, bouton « Scanner le QR du client » → `DeliveryQrScanner` (copie R16 de
+  `ShopQrScanner`) : il lit le lien `https://wa.me/…?text=LIVRÉ …` et ouvre WhatsApp avec le
+  message prérempli, comme l'appareil photo. Aucune validation dans l'app : le serveur
+  vérifie code et expéditeur à la réception.
 
 ### Tab Noter (`RateMenuTab`)
 Visible si `status === delivered && menuId existe`.
@@ -513,12 +520,14 @@ servi tel quel).
 ## Numéro de commande et de groupe (backend migration 107)
 
 - `Commande.orderNumber` (DLA-MA2-0012) et `groupNumber` (DLA-MA2-G007), posés par le
-  backend au départ en livraison. Affichés seulement en livraison et livrées
-  (`utils/orderNumber.ts`) :
-  - ligne de liste (`ClientOrderCard`) : numéro du groupe pour une ligne groupée, sinon
-    numéro de la commande, à la place du montant (montant gardé avant la livraison ou
-    sans numéro) ;
-  - puces de la fiche (`OrderSheetHeader`) : numéro de chaque commande au lieu de « Cmd N ».
+  backend au paiement (`utils/orderNumber.ts`) :
+  - ligne de liste (`ClientOrderCard`, `listNumberOf`) : numéro du groupe pour une ligne
+    groupée, sinon numéro de la commande, à la place du montant, dans tous les onglets (en
+    attente, en cours, terminées), dès que le numéro existe. Montant gardé sans numéro ;
+  - titre de la fiche (`OrderSheetHeader`) : commande seule → son numéro (sinon le nom de la
+    boutique), avec lieu + heure dessous (`utils/deliveryHeadline.ts`) ;
+  - puces de la fiche (`OrderSheetHeader`, `orderNumberOf`) : numéro de chaque commande au
+    lieu de « Cmd N », dès qu'il existe (« Cmd N » sans numéro).
 - Fiche ouverte sur un groupe (`CartStatusPanel` → `hooks/useLiveSheetGroup.ts`) : le
   groupe est relu en direct dans la liste ; une commande livrée sort des puces, la fiche
   se ferme quand le groupe est vide.

@@ -1,7 +1,10 @@
-// En-tete du sheet commande marchand : avatar + nom, chips de zones / « Cmd »
-// (avec compteur « +N » de debordement) et corbeille a droite. Extrait de
-// MerchantOrderBottomSheet (R26), comportement inchange.
+// En-tete du sheet commande marchand, corbeille a droite. Plusieurs commandes : titre =
+// lieu + heure de la Cmd selectionnee (`user.headline`), chips des numeros dessous (compteur
+// « +N » de debordement). Une seule commande : numero de commande (sinon nom du client)
+// puis lieu + heure.
+// Extrait de MerchantOrderBottomSheet (R26).
 import React, { useCallback, useState } from 'react';
+import { merchantChipNumberOf } from "../../orders/utils/orderNumber";
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Commande } from '@/src/types';
@@ -13,9 +16,6 @@ import { styles } from './MerchantOrderBottomSheet.styles';
 type Props = {
   user: DeliveryUser;
   hasMultiple: boolean;
-  zones: string[];
-  selectedZone: string;
-  onSelectZone: (zone: string) => void;
   orderList: Commande[];
   selectedOrderIdx: number;
   onSelectOrder: (idx: number) => void;
@@ -24,7 +24,7 @@ type Props = {
 };
 
 export function MerchantOrderSheetHeader({
-  user, hasMultiple, zones, selectedZone, onSelectZone, orderList,
+  user, hasMultiple, orderList,
   selectedOrderIdx, onSelectOrder, panHandlers, onDelete,
 }: Props) {
   // ─── Chips « Cmd » du header : compteur de débordement « +N » ───────────────
@@ -61,48 +61,11 @@ export function MerchantOrderSheetHeader({
           </View>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.userName}>{user.name}</Text>
-          {hasMultiple && zones.length > 1 ? (
-            /* Multi-zones : chips de ZONES (les Cmd sont sous les onglets). */
-            <View style={styles.cmdRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.cmdScroll}
-                style={{ flexShrink: 1 }}
-                onScroll={handleCmdScroll}
-                scrollEventThrottle={16}
-                onLayout={handleCmdLayout}
-                onContentSizeChange={handleCmdContentSize}
-              >
-                {zones.map((z) => (
-                  <TouchableOpacity
-                    key={z}
-                    style={[styles.cmdChip, selectedZone === z && styles.cmdChipActive]}
-                    onPress={() => onSelectZone(z)}
-                  >
-                    <Text
-                      style={[
-                        styles.cmdChipText,
-                        selectedZone === z && styles.cmdChipTextActive,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {z}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-              {/* Débordement : « +N » tant que la liste n'a pas été scrollée. */}
-              {hiddenCount > 0 && (
-                <View style={styles.cmdMore}>
-                  <Text style={styles.cmdMoreText}>+{hiddenCount}</Text>
-                </View>
-              )}
-            </View>
-          ) : hasMultiple ? (
-            /* Zone unique (livraison ou sur place) : chips Cmd 1/2/3…
-               dans le header, comme avant. */
+          <Text style={styles.userName} numberOfLines={1}>
+            {hasMultiple ? user.headline : merchantChipNumberOf(orderList[selectedOrderIdx] ?? orderList[0]) ?? user.name}
+          </Text>
+          {hasMultiple ? (
+            /* Plusieurs commandes : numéros sous le titre lieu + heure, qui suit la Cmd touchée. */
             <View style={styles.cmdRow}>
               <ScrollView
                 horizontal
@@ -126,7 +89,7 @@ export function MerchantOrderSheetHeader({
                         selectedOrderIdx === idx && styles.cmdChipTextActive,
                       ]}
                     >
-                      Cmd {(o as any).rank ?? idx + 1}
+                      {merchantChipNumberOf(o) ?? `Cmd ${(o as any).rank ?? idx + 1}`}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -138,8 +101,9 @@ export function MerchantOrderSheetHeader({
               )}
             </View>
           ) : (
+            /* Une seule commande : lieu + heure sous le nom. */
             <Text style={styles.userAddr} numberOfLines={1}>
-              {user.zone ? tr("Zone de livraison : {{a}}", { a: user.zone }) : user.addr}
+              {user.headline}
             </Text>
           )}
         </View>

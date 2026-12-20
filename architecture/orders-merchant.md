@@ -26,6 +26,7 @@ yaammoo/src/features/merchant/
     ├── shop/ShopOrderManagePanel.tsx   # Copie R16 pour la page entière app/shop/orders.tsx (sans navbar)
     ├── shop/ShopPageFrame.tsx          # Cadre des pages app/shop/* : safe-area basse par OS + troncature
     ├── MerchantOrderCard.tsx           # Carte commande côté marchand (avec bouton avancer statut)
+    ├── merchantOrderCardLabel.ts       # Libellés « N cmd … » / « N plats · … » de la carte
     ├── MerchantFilterSheet.tsx          # Bottom sheet filtres : dates aujourd'hui/à venir (haut),
     │                                    #   périodes de livraison multi-cochables (milieu), dates passées (bas)
     ├── MerchantStickyChipsRow.tsx      # Chips de statut de la barre du bas (copie R16 de StickyChipsRow)
@@ -33,7 +34,7 @@ yaammoo/src/features/merchant/
     │                                    #   sur d'autres dates, compteurs globaux
     ├── MerchantOrderBottomSheet.tsx    # Bottom sheet détail commande marchand (mobile) — shell + état + nav globale
     ├── MerchantOrderBottomSheet.styles.ts  # Styles + SHEET_HEIGHT du sheet (extrait, R26)
-    ├── MerchantOrderSheetHeader.tsx    # En-tête du sheet : avatar, chips zones/Cmd, corbeille à droite
+    ├── MerchantOrderSheetHeader.tsx    # En-tête du sheet : titre lieu + heure `user.headline` de la Cmd sélectionnée et chips des numéros (`merchantChipNumberOf`) en multi-commandes ; numéro (sinon nom) + lieu + heure en commande unique ; corbeille à droite
     ├── MerchantOrderDeleteConfirm.tsx  # Confirmation « Annuler la commande ? » (devis GET /order/:id/merchant-cancel-quote puis PUT /order cancelByFastFood, hook useMerchantOrderCancel ; message : montant rendu au client + frais à la charge du marchand) : remplace le contenu de tout onglet pour la Cmd sélectionnée
     ├── MerchantOrderLivraisonTab.tsx   # Tab Livraison + helpers (InfoCard, Waveform) extraits du sheet
     ├── MerchantOrderCommandesTab.tsx   # Tab Commande : menu/extras/boissons, icônes Ionicons, prix en XAF
@@ -272,6 +273,11 @@ où `<livraison>` vaut `livrée à <heure>`, `livraison express` ou `pas de livr
 - **Montant** — cas 1 (ligne groupée) : `computeGrandTotal(sheetOrders)`, la **même**
   valeur que le « Total général » de l'onglet Montant du sheet. Cas 2 (commande seule) :
   `order.total`, inchangé — seul le libellé change.
+- **Numéro à la place du montant** (`listNumberOf`, `orders/utils/orderNumber.ts`, partagé
+  avec la liste client) : le titre affiche le **numéro du groupe** (`groupNumber`, ex.
+  `YDE-SA4-G001`) pour une ligne groupée, sinon le **numéro de la commande** (`orderNumber`),
+  dès qu'il existe (sans filtre de statut). Le libellé ne porte pas le montant. Sans numéro :
+  montant en titre. Libellés dans `merchantOrderCardLabel.ts` (extrait de la carte, R26).
 
 **Bouton d'action** : avance le statut selon la transition backend (pas de statut cible envoyé explicitement — le backend détermine le suivant).
 
@@ -339,20 +345,23 @@ Bottom sheet détail d'une commande marchand, refactoré en **shell + tabs** :
 > Côté client (`OrderBottomSheet` + `CartStatusPanel`), `MontantTab` reçoit
 > directement le groupe déjà filtré par statut : pas de pool absolu, pas de piège.
 
-**Navigation zone → Cmd (header du sheet)** : quand la ligne porte plusieurs zones,
-le header affiche les **chips de ZONES** (à la place des « Cmd »), et une barre de
-chips **« Cmd N »** apparaît **sous les onglets**, limitée aux commandes de la zone
-sélectionnée. Les onglets individuels (Livraison / Commande / Livreur) suivent la Cmd
-choisie ; l'onglet **Montant est ancré sur la ZONE**, pas sur la Cmd — il montre donc
-toutes les commandes de cette zone (tous statuts) et jamais celles d'une autre zone.
-Une seule carte client suffit alors dans la liste des Terminées.
+**Montant ancré sur la Cmd affichée** : l'onglet Montant montre le groupe de la Cmd
+sélectionnée (`orderGroupKey` : client, date, créneau, zone), tous statuts — donc toujours
+une seule zone, jamais un mélange. Une seule carte client suffit dans la liste des Terminées.
 - `DriverInfoTab` : infos livreur (uniquement si `delivering` / `delivered`)
 
 La navigation entre tabs est gérée par `selectedTab` dans le sheet parent.
 
 **Zone de livraison** (versions native `.tsx` ET web `.web.tsx`) :
-- Sous le nom/prénom (header), on affiche `Zone de livraison : {zone}` — lue depuis
-  `order.delivery.zone`. Fallback sur l'adresse si `zone` absent (anciennes commandes).
+- Native `.tsx`, `user.headline` = lieu + heure choisis par le client : `Livrée à Bastos à
+  13h`, `Livraison express à Bastos`, `Récupérée sur place à 12:30`. Lieu = `delivery.zone`,
+  sinon `delivery.location`. Une seule commande : numéro de commande en titre (sinon nom
+  du client), `headline` dessous.
+  Plusieurs commandes (une ou plusieurs zones) : `headline` de la Cmd sélectionnée
+  **remplace le nom** en titre, chips des numéros dessous ; toucher un numéro change le
+  titre. Le champ **Créneau** de
+  l'onglet Livraison ne donne plus que le type : `Sur place`, `Express` ou `Période (…)`.
+- Web `.web.tsx` : `Zone de livraison : {zone}`, inchangé.
 - `buildUser()` expose `zone` et `deliveryPrice` (depuis `order.delivery.prix`).
 
 **Animation d'ouverture** : l'effet dépend de `order?.id`, **pas** de l'objet `order`.
@@ -362,25 +371,17 @@ semblait se fermer puis se rouvrir.
 
 **Distance d'animation — `OFFSCREEN_Y`, jamais `SHEET_HEIGHT`** : ouverture comme
 fermeture translatent d'un **écran entier** (`Dimensions.get('window').height`).
-Avec plusieurs zones, le sheet mesure `SHEET_HEIGHT + CMD_BAR_HEIGHT` (barre de
-chips « Cmd ») : une translation de `SHEET_HEIGHT` seul laissait cette barre
-visible en bas, figée, jusqu'au démontage du Modal. La fermeture utilise un
+Une translation de `SHEET_HEIGHT` seul laissait une bande visible en bas, figée,
+jusqu'au démontage du Modal. La fermeture utilise un
 `Animated.timing` borné (220 ms, `Easing.in(cubic)`) et non un `spring`, qui
 traîne en fin de course et retarde d'autant l'appel à `onClose()`.
 
 > Même correctif appliqué au sheet client `OrderBottomSheet` (`SCREEN_HEIGHT`).
 
-**Changement de zone sans scintillement** : le tap sur un chip de zone appelle
-`selectZone()`, qui pose **dans le même rendu** `selectedZone` ET l'index de la
-première commande de cette zone. En ne mettant à jour que `selectedZone`, un effet
-recalait `selectedOrderIdx` au rendu suivant : la barre « Cmd » s'affichait une
-frame avec l'ancienne sélection. L'effet est conservé en filet de sécurité (commande
-validée ou retirée de la zone).
-
 **Sélecteur multi-commandes dans le header** (native `.tsx`) :
-- En multi-commandes (`allOrders.length > 1`), la ligne « Zone de livraison » du header
-  est **remplacée** par une rangée de chips numérotés (1, 2, 3…) scrollable
-  horizontalement. En commande unique, la ligne zone/adresse est conservée.
+- En multi-commandes (`allOrders.length > 1`), les chips des numéros (numéro de
+  commande, sinon `Cmd N`) sont sous le titre, dans le header. Plus de chips de zones ni
+  de barre sous les onglets.
 - Débordement : un badge **`+N`** à droite indique les chips hors écran. `N` est
   recalculé au scroll (`contentWidth - viewportWidth - scrollX`) et **disparaît**
   une fois la rangée entièrement parcourue.

@@ -227,7 +227,8 @@ export default function MerchantOrderBottomSheet({
   const billableDelivery =
     deliveryOffered || deliveryGrouped ? 0 : (user?.deliveryPrice ?? 0);
   const hasMultiple = allOrders && allOrders.length > 1;
-  const showCmdBar = !!hasMultiple && zoneEntries.length > 0;
+  // Barre des numéros sous les onglets : plusieurs zones seulement (zone unique : dans le header).
+  const showCmdBar = zones.length > 1 && zoneEntries.length > 0;
 
   // Groupe ABSOLU de la commande affichée : toutes les commandes de la boutique
   // partageant sa clé de groupage, tous statuts confondus. Le récap de l'onglet
@@ -320,6 +321,9 @@ export default function MerchantOrderBottomSheet({
             zones={zones}
             selectedZone={selectedZone}
             onSelectZone={selectZone}
+            orderList={orderList}
+            selectedOrderIdx={selectedOrderIdx}
+            onSelectOrder={setSelectedOrderIdx}
             panHandlers={panResponder.panHandlers}
             onDelete={cancel.ask}
           />
@@ -353,9 +357,8 @@ export default function MerchantOrderBottomSheet({
             ))}
           </View>
 
-          {/* Chips de commandes (numéros) sous les onglets dès qu'il y a plusieurs commandes :
-              celles de la zone choisie (multi-zones, affichée même s'il n'y en a qu'une), ou
-              toutes (zone unique, le header porte alors la ligne lieu + heure). */}
+          {/* Multi-zones seulement : le header porte les zones, cette barre les numéros de la
+              zone choisie (affichée même s'il n'y en a qu'une). Zone unique : numéros dans le header. */}
           {showCmdBar && (
             <ScrollView
               horizontal

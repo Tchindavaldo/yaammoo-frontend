@@ -34,7 +34,7 @@ yaammoo/src/features/merchant/
     │                                    #   sur d'autres dates, compteurs globaux
     ├── MerchantOrderBottomSheet.tsx    # Bottom sheet détail commande marchand (mobile) — shell + état + nav globale
     ├── MerchantOrderBottomSheet.styles.ts  # Styles + SHEET_HEIGHT du sheet (extrait, R26)
-    ├── MerchantOrderSheetHeader.tsx    # En-tête du sheet : avatar, chips zones/Cmd (numéro de commande dès qu'il existe, terminées en attente de livraison comprises, `merchantChipNumberOf` dans `orders/utils/orderNumber.ts`), corbeille à droite
+    ├── MerchantOrderSheetHeader.tsx    # En-tête du sheet : avatar, chips de zones (plusieurs zones) ou ligne lieu + heure `user.headline` (zone unique), corbeille à droite. Les chips de commandes (numéro dès qu'il existe, `merchantChipNumberOf`) sont sous les onglets
     ├── MerchantOrderDeleteConfirm.tsx  # Confirmation « Annuler la commande ? » (devis GET /order/:id/merchant-cancel-quote puis PUT /order cancelByFastFood, hook useMerchantOrderCancel ; message : montant rendu au client + frais à la charge du marchand) : remplace le contenu de tout onglet pour la Cmd sélectionnée
     ├── MerchantOrderLivraisonTab.tsx   # Tab Livraison + helpers (InfoCard, Waveform) extraits du sheet
     ├── MerchantOrderCommandesTab.tsx   # Tab Commande : menu/extras/boissons, icônes Ionicons, prix en XAF
@@ -357,8 +357,13 @@ Une seule carte client suffit alors dans la liste des Terminées.
 La navigation entre tabs est gérée par `selectedTab` dans le sheet parent.
 
 **Zone de livraison** (versions native `.tsx` ET web `.web.tsx`) :
-- Sous le nom/prénom (header), on affiche `Zone de livraison : {zone}` — lue depuis
-  `order.delivery.zone`. Fallback sur l'adresse si `zone` absent (anciennes commandes).
+- Native `.tsx`, zone unique : sous le nom, `user.headline` (lieu + heure choisis par le
+  client) : `Livrée à Bastos à 13h`, `Livraison express à Bastos`, `Récupérée sur place à
+  12:30`. Lieu = `delivery.zone`, sinon `delivery.location`. Le champ **Créneau** de
+  l'onglet Livraison ne donne plus que le type : `Sur place`, `Express` ou `Période (…)`.
+- Native `.tsx`, plusieurs zones : chips de zones sous le nom, libellé = zone (sinon
+  coordonnées) suivie de l'heure du créneau (`Bastos 13h`) ; express : zone seule.
+- Web `.web.tsx` : `Zone de livraison : {zone}`, inchangé.
 - `buildUser()` expose `zone` et `deliveryPrice` (depuis `order.delivery.prix`).
 
 **Animation d'ouverture** : l'effet dépend de `order?.id`, **pas** de l'objet `order`.
@@ -384,9 +389,11 @@ frame avec l'ancienne sélection. L'effet est conservé en filet de sécurité (
 validée ou retirée de la zone).
 
 **Sélecteur multi-commandes dans le header** (native `.tsx`) :
-- En multi-commandes (`allOrders.length > 1`), la ligne « Zone de livraison » du header
-  est **remplacée** par une rangée de chips numérotés (1, 2, 3…) scrollable
-  horizontalement. En commande unique, la ligne zone/adresse est conservée.
+- En multi-commandes (`allOrders.length > 1`), les chips de commandes (numéro de
+  commande, sinon `Cmd N`) sont **sous les onglets** (barre `zoneCmdBar`, `showCmdBar`),
+  en zone unique comme en multi-zones ; le sheet grandit de `CMD_BAR_HEIGHT`. Le header
+  garde la ligne lieu + heure (zone unique) ou les chips de zones (multi-zones), avec le
+  badge `+N` de débordement.
 - Débordement : un badge **`+N`** à droite indique les chips hors écran. `N` est
   recalculé au scroll (`contentWidth - viewportWidth - scrollX`) et **disparaît**
   une fois la rangée entièrement parcourue.

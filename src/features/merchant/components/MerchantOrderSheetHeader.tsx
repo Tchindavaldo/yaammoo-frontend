@@ -1,11 +1,9 @@
-// En-tete du sheet commande marchand : avatar + nom, chips de zones / « Cmd »
-// (avec compteur « +N » de debordement) et corbeille a droite. Extrait de
-// MerchantOrderBottomSheet (R26), comportement inchange.
+// En-tete du sheet commande marchand : avatar + nom, puis chips de ZONES (plusieurs zones,
+// compteur « +N » de debordement) ou ligne lieu + heure (zone unique), et corbeille a droite.
+// Les chips de commandes sont sous les onglets (MerchantOrderBottomSheet).
 import React, { useCallback, useState } from 'react';
-import { merchantChipNumberOf } from "../../orders/utils/orderNumber";
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Commande } from '@/src/types';
 import { DS } from "@/src/theme/ds";
 import { t as tr } from "@/src/i18n";
 import type { DeliveryUser } from '../utils/merchantOrderSheetData';
@@ -17,16 +15,12 @@ type Props = {
   zones: string[];
   selectedZone: string;
   onSelectZone: (zone: string) => void;
-  orderList: Commande[];
-  selectedOrderIdx: number;
-  onSelectOrder: (idx: number) => void;
   panHandlers: object;
   onDelete: () => void;
 };
 
 export function MerchantOrderSheetHeader({
-  user, hasMultiple, zones, selectedZone, onSelectZone, orderList,
-  selectedOrderIdx, onSelectOrder, panHandlers, onDelete,
+  user, hasMultiple, zones, selectedZone, onSelectZone, panHandlers, onDelete,
 }: Props) {
   // ─── Chips « Cmd » du header : compteur de débordement « +N » ───────────────
   // Largeur d'un chip + gap : sert à convertir des pixels masqués en nb de chips.
@@ -101,46 +95,10 @@ export function MerchantOrderSheetHeader({
                 </View>
               )}
             </View>
-          ) : hasMultiple ? (
-            /* Zone unique (livraison ou sur place) : chips Cmd 1/2/3…
-               dans le header, comme avant. */
-            <View style={styles.cmdRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.cmdScroll}
-                style={{ flexShrink: 1 }}
-                onScroll={handleCmdScroll}
-                scrollEventThrottle={16}
-                onLayout={handleCmdLayout}
-                onContentSizeChange={handleCmdContentSize}
-              >
-                {orderList.map((o, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    style={[styles.cmdChip, selectedOrderIdx === idx && styles.cmdChipActive]}
-                    onPress={() => onSelectOrder(idx)}
-                  >
-                    <Text
-                      style={[
-                        styles.cmdChipText,
-                        selectedOrderIdx === idx && styles.cmdChipTextActive,
-                      ]}
-                    >
-                      {merchantChipNumberOf(o) ?? `Cmd ${(o as any).rank ?? idx + 1}`}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-              {hiddenCount > 0 && (
-                <View style={styles.cmdMore}>
-                  <Text style={styles.cmdMoreText}>+{hiddenCount}</Text>
-                </View>
-              )}
-            </View>
           ) : (
+            /* Zone unique : lieu + heure (les numéros de commande sont sous les onglets). */
             <Text style={styles.userAddr} numberOfLines={1}>
-              {user.zone ? tr("Zone de livraison : {{a}}", { a: user.zone }) : user.addr}
+              {user.headline}
             </Text>
           )}
         </View>

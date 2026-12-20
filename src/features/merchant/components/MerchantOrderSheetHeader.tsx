@@ -1,6 +1,7 @@
 // En-tete du sheet commande marchand, corbeille a droite. Plusieurs commandes : titre =
 // lieu + heure de la Cmd selectionnee (`user.headline`), chips des numeros dessous (compteur
-// « +N » de debordement). Une seule commande : nom du client puis lieu + heure.
+// « +N » de debordement). Une seule commande : numero de commande (sinon nom du client)
+// puis lieu + heure.
 // Extrait de MerchantOrderBottomSheet (R26).
 import React, { useCallback, useState } from 'react';
 import { merchantChipNumberOf } from "../../orders/utils/orderNumber";
@@ -61,7 +62,7 @@ export function MerchantOrderSheetHeader({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.userName} numberOfLines={1}>
-            {hasMultiple ? user.headline : user.name}
+            {hasMultiple ? user.headline : merchantChipNumberOf(orderList[selectedOrderIdx] ?? orderList[0]) ?? user.name}
           </Text>
           {hasMultiple ? (
             /* Plusieurs commandes : numéros sous le titre lieu + heure, qui suit la Cmd touchée. */

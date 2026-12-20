@@ -85,6 +85,8 @@ export const getNotificationIcon = (type?: string): string => {
       return "trophy-outline";
     case "order_delivering":
       return "bicycle-outline";
+    case "order_receipt_check":
+      return "help-circle-outline";
     case "driver_application":
       return "person-add-outline";
     case "driver_application_decided":

@@ -25,5 +25,13 @@
   "Annulation côté marchand : pas encore branchée.": "Annulation côté marchand : pas encore branchée.",
   "Le remboursement du client sera traité par notre équipe. Frais d'annulation : {{b}} F, à votre charge.": "Le remboursement du client sera traité par notre équipe. Frais d'annulation : {{b}} F, à votre charge.",
   "Le client recevra {{a}} F. Frais d'annulation : {{b}} F, à votre charge.": "Le client recevra {{a}} F. Frais d'annulation : {{b}} F, à votre charge.",
-  "Commande annulée. Le client est remboursé.": "Commande annulée. Le client est remboursé."
+  "Commande annulée. Le client est remboursé.": "Commande annulée. Le client est remboursé.",
+  "Merci, réponse envoyée.": "Merci, réponse envoyée.",
+  "Merci. L'équipe Yaammoo s'en occupe.": "Merci. L'équipe Yaammoo s'en occupe.",
+  "Réponse impossible. Réessayez.": "Réponse impossible. Réessayez.",
+  "Réglé, merci.": "Réglé, merci.",
+  "Votre réponse : commande reçue.": "Votre réponse : commande reçue.",
+  "Votre réponse : commande pas reçue.": "Votre réponse : commande pas reçue.",
+  "Oui, reçue": "Oui, reçue",
+  "Non": "Non"
 }

@@ -358,6 +358,15 @@ OFF = sinon (permission refusée, OU permission accordée mais token jamais sync
 
 ---
 
+### Réponse Oui / Non dans la liste (`order_receipt_check`)
+
+Livraison sans scan (backend `architecture/orders.md`, « Livraison sans scan ») : la boutique
+dit avoir remis la commande sans pouvoir scanner le QR. La notification porte `orderId` ;
+`NotificationItem` affiche `ReceiptCheckAnswer` sous le message : Oui / Non tant que
+`order.receiptCheck.status = asked`, puis la réponse donnée. Appel
+`POST /order/:orderId/receipt-check { received }`, commande à jour réinjectée
+(`upsertOrderFromSocket`). Rien sur l'écran de la commande (choix du 20/12/2026).
+
 ## Data flow — exemples
 
 ### Commande nouvelle (client achète)

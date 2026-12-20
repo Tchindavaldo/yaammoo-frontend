@@ -1,6 +1,5 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
-import { merchantChipNumberOf } from "../../orders/utils/orderNumber";
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -18,15 +17,14 @@ import { orderGroupKey } from '../utils/orderGroupKey';
 import { DriverInfoTab } from '@/src/features/orders/components/DriverInfoTab';
 import { t as tr, useLanguage } from "@/src/i18n";
 import { buildUser } from '../utils/merchantOrderSheetData';
-import { CMD_BAR_HEIGHT, SHEET_HEIGHT, styles } from './MerchantOrderBottomSheet.styles';
+import { SHEET_HEIGHT, styles } from './MerchantOrderBottomSheet.styles';
 import { MerchantOrderDeleteConfirm } from './MerchantOrderDeleteConfirm';
 import { MerchantOrderSheetHeader } from './MerchantOrderSheetHeader';
 import { useMerchantOrderCancel } from '../hooks/useMerchantOrderCancel';
 
 // Distance de sortie des animations d'ouverture/fermeture. On translate d'un
-// ÉCRAN ENTIER et non de `SHEET_HEIGHT` : avec plusieurs zones le sheet mesure
-// `SHEET_HEIGHT + CMD_BAR_HEIGHT` (barre de chips « Cmd »), si bien qu'une
-// translation de `SHEET_HEIGHT` laissait cette barre visible en bas, figée,
+// ÉCRAN ENTIER et non de `SHEET_HEIGHT` : le sheet ajoute l'inset bas à sa hauteur, et
+// une translation de `SHEET_HEIGHT` seule en laissait une bande visible, figée,
 // jusqu'au démontage du Modal.
 const OFFSCREEN_Y = Dimensions.get('window').height;
 
@@ -82,69 +80,6 @@ export default function MerchantOrderBottomSheet({
   // Commandes déjà validées pendant cette ouverture : le sheet ne se ferme que
   // lorsqu'il n'en reste plus aucune à traiter.
   const [validatedIdx, setValidatedIdx] = useState<Set<number>>(new Set());
-
-  // ─── Zones du groupe ────────────────────────────────────────────────────────
-  // Le header liste les ZONES, la barre sous les onglets les « Cmd » de la zone
-  // sélectionnée. L'onglet Montant est donc toujours celui d'UNE zone, quelle
-  // que soit la Cmd choisie — jamais un mélange de zones.
-  // Chip de zone : nom de la zone (coordonnées s'il n'y en a pas), suivi de l'heure pour un
-  // créneau (« Bastos 13h ») ; express : le nom seul (le champ Créneau dit déjà Express).
-  const zoneOf = useCallback((o: Commande | null | undefined): string => {
-    const d = (o as any)?.delivery;
-    if (!d || d.status !== true) return tr("Sur place");
-    const place = d.zone || d.location || tr("Zone inconnue");
-    const time = d.type === 'express' ? '' : d.time || d.hour || '';
-    return time ? `${place} ${time}` : place;
-  }, []);
-
-  const zones = useMemo(() => {
-    const seen: string[] = [];
-    orderList.forEach((o) => {
-      const z = zoneOf(o);
-      if (!seen.includes(z)) seen.push(z);
-    });
-    return seen;
-  }, [orderList, zoneOf]);
-
-  const [selectedZone, setSelectedZone] = useState<string>(() => zoneOf(order));
-
-  // Réouverture du sheet sur une autre ligne : on repart de la zone affichée.
-  useEffect(() => {
-    if (visible) setSelectedZone(zoneOf(order));
-  }, [visible, order, zoneOf]);
-
-  // Commandes de la zone sélectionnée, avec leur index dans `orderList`.
-  const zoneEntries = useMemo(
-    () =>
-      orderList
-        .map((o, idx) => ({ o, idx }))
-        .filter(({ o }) => zoneOf(o) === selectedZone),
-    [orderList, selectedZone, zoneOf],
-  );
-
-  /**
-   * Changement de zone : on pose la zone ET sa première commande dans le MÊME
-   * rendu. Ne mettre à jour que `selectedZone` laissait l'effet ci-dessous
-   * recaler `selectedOrderIdx` au rendu suivant — la barre de chips « Cmd »
-   * s'affichait une frame avec l'ancienne sélection, d'où un scintillement.
-   */
-  const selectZone = useCallback(
-    (zone: string) => {
-      setSelectedZone(zone);
-      const first = orderList.findIndex((o) => zoneOf(o) === zone);
-      if (first !== -1) setSelectedOrderIdx(first);
-    },
-    [orderList, zoneOf],
-  );
-
-  // Filet de sécurité : si la sélection courante n'appartient plus à la zone
-  // (commande validée/retirée), on retombe sur la première de la zone.
-  useEffect(() => {
-    if (zoneEntries.length === 0) return;
-    if (!zoneEntries.some(({ idx }) => idx === selectedOrderIdx)) {
-      setSelectedOrderIdx(zoneEntries[0].idx);
-    }
-  }, [zoneEntries, selectedOrderIdx]);
 
   const markChecked = useCallback((idx: number) => {
     setCheckedIdx((prev) => {
@@ -227,8 +162,6 @@ export default function MerchantOrderBottomSheet({
   const billableDelivery =
     deliveryOffered || deliveryGrouped ? 0 : (user?.deliveryPrice ?? 0);
   const hasMultiple = allOrders && allOrders.length > 1;
-  // Barre des numéros sous les onglets : plusieurs zones seulement (zone unique : dans le header).
-  const showCmdBar = zones.length > 1 && zoneEntries.length > 0;
 
   // Groupe ABSOLU de la commande affichée : toutes les commandes de la boutique
   // partageant sa clé de groupage, tous statuts confondus. Le récap de l'onglet
@@ -240,14 +173,13 @@ export default function MerchantOrderBottomSheet({
     const IGNORED = ['pendingToBuy', 'cancelByUser', 'cancelByFastFood'];
     const raw = groupPool && groupPool.length > 0 ? groupPool : orderList;
     const pool = raw.filter((o) => !IGNORED.includes(o.status));
-    // Ancré sur la ZONE sélectionnée (et non sur la Cmd affichée) : le récap ne
-    // change pas quand on passe d'une Cmd à l'autre, et n'inclut jamais une
-    // autre zone.
-    const anchor = zoneEntries[0]?.o || currentOrder;
-    const key = orderGroupKey(anchor);
+    // Ancré sur la Cmd affichée : sa clé de groupage porte la zone et le créneau, donc le
+    // récap reste celui de SA zone (jamais un mélange) et ne change pas d'une Cmd à l'autre
+    // de la même zone.
+    const key = orderGroupKey(currentOrder);
     const group = pool.filter((o) => orderGroupKey(o) === key);
-    return group.length > 0 ? group : zoneEntries.map(({ o }) => o);
-  }, [currentOrder, zoneEntries, groupPool, orderList]);
+    return group.length > 0 ? group : [currentOrder];
+  }, [currentOrder, groupPool, orderList]);
 
   const showMontantTab = montantOrders.length > 1;
 
@@ -270,8 +202,8 @@ export default function MerchantOrderBottomSheet({
     ]).start();
   }, [visible, orderId]);
 
-  // Changer de Cmd ou de zone ferme la confirmation.
-  useEffect(() => { cancel.dismiss(); }, [selectedOrderIdx, selectedZone, visible]);
+  // Changer de Cmd ferme la confirmation.
+  useEffect(() => { cancel.dismiss(); }, [selectedOrderIdx, visible]);
 
   // Revenir à Livraison si la commande courante n'a plus de tab Livreur.
   useEffect(() => {
@@ -311,16 +243,13 @@ export default function MerchantOrderBottomSheet({
             styles.sheet,
             // Hauteur augmentée de l'inset bas : la barre de navigation
             // système recouvrait le bas du sheet.
-            { height: (showCmdBar ? SHEET_HEIGHT + CMD_BAR_HEIGHT : SHEET_HEIGHT) + insets.bottom, paddingBottom: insets.bottom },
+            { height: SHEET_HEIGHT + insets.bottom, paddingBottom: insets.bottom },
             { transform: [{ translateY }] },
           ]}
         >
           <MerchantOrderSheetHeader
             user={user}
             hasMultiple={!!hasMultiple}
-            zones={zones}
-            selectedZone={selectedZone}
-            onSelectZone={selectZone}
             orderList={orderList}
             selectedOrderIdx={selectedOrderIdx}
             onSelectOrder={setSelectedOrderIdx}
@@ -357,35 +286,6 @@ export default function MerchantOrderBottomSheet({
             ))}
           </View>
 
-          {/* Multi-zones seulement : le header porte les zones, cette barre les numéros de la
-              zone choisie (affichée même s'il n'y en a qu'une). Zone unique : numéros dans le header. */}
-          {showCmdBar && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.zoneCmdBar}
-              contentContainerStyle={styles.zoneCmdScroll}
-            >
-              {zoneEntries.map(({ o, idx }) => (
-                <TouchableOpacity
-                  key={idx}
-                  style={[styles.cmdChip, selectedOrderIdx === idx && styles.cmdChipActive]}
-                  onPress={() => setSelectedOrderIdx(idx)}
-                >
-                  <Text
-                    style={[
-                      styles.cmdChipText,
-                      selectedOrderIdx === idx && styles.cmdChipTextActive,
-                    ]}
-                  >
-                    {/* Vrai rang de la commande, aligné sur l'onglet Montant. */}
-                    {merchantChipNumberOf(o) ?? `Cmd ${(o as any).rank ?? idx + 1}`}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-
           {/* Contenu (change avec le tab, réactif à selectedOrderIdx) */}
           {cancel.message ? (
             <MerchantOrderDeleteConfirm
@@ -407,12 +307,7 @@ export default function MerchantOrderBottomSheet({
             <MontantTab orders={montantOrders} />
           ) : tab === 'livraison' ? (
             <ScrollView
-              style={[
-                styles.content,
-                // Onglet Livraison : cartes déjà espacées, on colle un peu plus
-                // la barre de chips.
-                zones.length > 1 && { paddingTop: 8 },
-              ]}
+              style={styles.content}
               contentContainerStyle={{ paddingBottom: 0 }}
               showsVerticalScrollIndicator={false}
             >

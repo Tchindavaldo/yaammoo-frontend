@@ -1,5 +1,6 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
+import { orderNumberOf } from "../../orders/utils/orderNumber";
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -374,7 +375,7 @@ export default function MerchantOrderBottomSheet({
                     ]}
                   >
                     {/* Vrai rang de la commande, aligné sur l'onglet Montant. */}
-                    Cmd {(o as any).rank ?? idx + 1}
+                    {orderNumberOf(o) ?? `Cmd ${(o as any).rank ?? idx + 1}`}
                   </Text>
                 </TouchableOpacity>
               ))}

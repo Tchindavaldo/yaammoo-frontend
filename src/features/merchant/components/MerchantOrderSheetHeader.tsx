@@ -2,6 +2,7 @@
 // (avec compteur « +N » de debordement) et corbeille a droite. Extrait de
 // MerchantOrderBottomSheet (R26), comportement inchange.
 import React, { useCallback, useState } from 'react';
+import { orderNumberOf } from "../../orders/utils/orderNumber";
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Commande } from '@/src/types';
@@ -126,7 +127,7 @@ export function MerchantOrderSheetHeader({
                         selectedOrderIdx === idx && styles.cmdChipTextActive,
                       ]}
                     >
-                      Cmd {(o as any).rank ?? idx + 1}
+                      {orderNumberOf(o) ?? `Cmd ${(o as any).rank ?? idx + 1}`}
                     </Text>
                   </TouchableOpacity>
                 ))}

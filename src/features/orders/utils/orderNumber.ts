@@ -21,3 +21,6 @@ export const listNumberOf = (order: Commande, group?: Commande[] | null): string
   if (group && group.length > 1) return group.find((o) => o.groupNumber)?.groupNumber ?? null;
   return order.orderNumber ?? null;
 };
+
+/** Puces des fiches marchand : numéro de la commande dès qu'il existe (terminée en attente de livraison comprise). */
+export const merchantChipNumberOf = (o?: Commande | null): string | null => o?.orderNumber ?? null;

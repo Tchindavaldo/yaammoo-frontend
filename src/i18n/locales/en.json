@@ -1517,5 +1517,10 @@
   "Réglé, merci.": "Settled, thank you.",
   "Votre réponse : commande reçue.": "Your answer: order received.",
   "Votre réponse : commande pas reçue.": "Your answer: order not received.",
-  "Oui, reçue": "Yes, received"
+  "Oui, reçue": "Yes, received",
+  "Scanner le QR du client": "Scan the customer's QR",
+  "Scannez le QR code du client": "Scan the customer's QR code",
+  "Autorisez la caméra pour scanner le QR code du client.": "Allow the camera to scan the customer's QR code.",
+  "Ce n'est pas le QR de livraison du client": "This is not the customer's delivery QR",
+  "Impossible d'ouvrir WhatsApp": "Could not open WhatsApp"
 }

@@ -4,20 +4,22 @@
 // « LIVRÉ <orderId> <code> » du backend : le marchand sans app le scanne avec l'appareil photo.
 // Logo de la boutique au centre (logo de l'app sinon).
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
 import { BikeAnimation } from "@/src/features/merchant/components/BikeAnimation";
 import { getDeliveryLink } from "@/src/features/orders/services/deliveryCodeService";
 import { DS } from "@/src/theme/ds";
 import { t } from "@/src/i18n";
 import { styles } from "./DriverInfoTab.styles";
+import { DeliveryQrScanner } from "./DeliveryQrScanner";
 
 const APP_LOGO = require("@/assets/images/logo.png");
 
 interface Props {
   isDelivered: boolean;
   orderId: string;
-  /** Contenu historique du QR (vue marchand, lecture seule). */
+  /** Ancien contenu du QR vue marchand : plus affiché (bouton de scan à la place), gardé pour l'appelant. */
   fallbackValue: string;
   /** true (client) : QR = lien WhatsApp de validation, lu sur le backend. */
   fetchLink: boolean;
@@ -25,9 +27,10 @@ interface Props {
   shopLogo?: string;
 }
 
-export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLink, shopLogo }: Props) {
+export function DeliveryStateCard({ isDelivered, orderId, fetchLink, shopLogo }: Props) {
   const [link, setLink] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
 
   useEffect(() => {
     if (isDelivered || !fetchLink) return;
@@ -57,10 +60,15 @@ export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLi
   }
 
   if (!fetchLink) {
+    // Marchand / livreur : bouton qui ouvre le scanner du QR client (puis WhatsApp prérempli).
     return (
-      <View style={styles.statePlaceholder}>
-        <QRCode value={fallbackValue} size={84} />
-      </View>
+      <>
+        <TouchableOpacity style={styles.statePlaceholder} onPress={() => setScanOpen(true)} activeOpacity={0.8}>
+          <Ionicons name="qr-code-outline" size={30} color={DS.accent} />
+          <Text style={styles.deliveredText}>{t("Scanner le QR du client")}</Text>
+        </TouchableOpacity>
+        <DeliveryQrScanner visible={scanOpen} onClose={() => setScanOpen(false)} />
+      </>
     );
   }
 

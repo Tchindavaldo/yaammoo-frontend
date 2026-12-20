@@ -452,6 +452,11 @@ Visible si `status === delivering || status === delivered`.
   « LIVRÉ <orderId> <code> » (`GET /order/:orderId/delivery-code`), voir [driver.md](driver.md)
   Logo de la boutique au centre (`boutique.logo`, passé par `OrderBottomSheet` → `DriverInfoTab`
   → `DeliveryStateCard`), logo de l'app sinon ; correction d'erreur `H`.
+- Vue marchand / livreur (`allowRating={false}`, fiche `MerchantOrderBottomSheet`) : à la
+  place du QR, bouton « Scanner le QR du client » → `DeliveryQrScanner` (copie R16 de
+  `ShopQrScanner`) : il lit le lien `https://wa.me/…?text=LIVRÉ …` et ouvre WhatsApp avec le
+  message prérempli, comme l'appareil photo. Aucune validation dans l'app : le serveur
+  vérifie code et expéditeur à la réception.
 
 ### Tab Noter (`RateMenuTab`)
 Visible si `status === delivered && menuId existe`.

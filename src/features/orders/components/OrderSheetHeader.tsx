@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
+import { orderNumberOf } from "../utils/orderNumber";
 
 /**
  * En-tête du détail client (`OrderBottomSheet`) : avatar de la boutique +
@@ -103,9 +104,9 @@ export function OrderSheetHeader({
                         selectedOrderIdx === idx && styles.cmdChipTextActive,
                       ]}
                     >
-                      {/* Vrai rang de la commande (aligné sur l'onglet
-                          Montant), pas la position dans la liste. */}
-                      Cmd {(o as any).rank ?? idx + 1}
+                      {/* Numéro de commande dès la livraison ; avant, vrai rang
+                          (aligné sur l'onglet Montant), pas la position. */}
+                      {orderNumberOf(o) ?? `Cmd ${(o as any).rank ?? idx + 1}`}
                     </Text>
                   </TouchableOpacity>
                 ))}

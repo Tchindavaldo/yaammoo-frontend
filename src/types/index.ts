@@ -161,6 +161,10 @@ export class Commande {
     public driverId?: string,
     // Demande d'annulation (boutique WhatsApp) : posée par le backend, cf. architecture/orders-client.md.
     public cancelRequest?: CancelRequest,
+    /** Numéro de commande (DLA-MA2-0012), posé par le backend au départ en livraison. */
+    public orderNumber?: string,
+    /** Numéro du groupe (DLA-MA2-G007) : commandes du même client parties ensemble. */
+    public groupNumber?: string,
   ) {}
 }
 

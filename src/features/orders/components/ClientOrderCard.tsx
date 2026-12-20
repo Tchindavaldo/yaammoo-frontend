@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Commande, FastFood } from "@/src/types";
 import { BikeAnimation } from "../../merchant/components/BikeAnimation";
 import { computeGrandTotal } from "../../merchant/components/MerchantOrderMontantTab";
+import { listNumberOf } from "../utils/orderNumber";
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
 
@@ -235,7 +236,7 @@ export const ClientOrderCard = React.memo<ClientOrderCardProps>(
           <View style={styles.summaryInfo}>
             <View style={styles.summaryTopRow}>
               <View style={styles.summaryTitleContainer}>
-                <Text style={priceStyle}>{totalPrice} F</Text>
+                <Text style={priceStyle}>{listNumberOf(order, groupedOrders) ?? `${totalPrice} F`}</Text>
                 <Text style={styles.summaryName} numberOfLines={1}>
                   {groupedOrders
                     ? ` ${buildGroupLabel(groupedOrders.length)}`

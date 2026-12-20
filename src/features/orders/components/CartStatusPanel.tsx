@@ -44,6 +44,8 @@ import {
   View,
 } from "react-native";
 import { t, useLanguage } from "@/src/i18n";
+import { styles } from "./CartStatusPanel.styles";
+import { useLiveSheetGroup } from "../hooks/useLiveSheetGroup";
 
 /** Hauteur de la barre de filtres du bas (meme gabarit que le marchand). */
 const FILTER_BAR_HEIGHT = 54;
@@ -232,6 +234,14 @@ export const CartStatusPanel: React.FC<CartStatusPanelProps> = ({
     await refresh();
     setRefreshing(false);
   }, [refresh]);
+
+  // Fiche ouverte sur un groupe : relue en direct (une commande livrée en sort, fermeture
+  // quand le groupe est vide).
+  const liveGroup = useLiveSheetGroup(flatItems, selectedGroupOrders, detailVisible, () => {
+    setDetailVisible(false);
+    setSelectedOrderDetails(null);
+    setSelectedGroupOrders([]);
+  });
 
   // Rendu d'un item de la FlatList
   const renderItem = useCallback(
@@ -467,10 +477,8 @@ export const CartStatusPanel: React.FC<CartStatusPanelProps> = ({
           setSelectedOrderDetails(null);
           setSelectedGroupOrders([]);
         }}
-        order={selectedOrderDetails}
-        allOrders={
-          selectedGroupOrders.length > 0 ? selectedGroupOrders : undefined
-        }
+        order={liveGroup?.find((o) => o.id === selectedOrderDetails?.id) ?? liveGroup?.[0] ?? selectedOrderDetails}
+        allOrders={liveGroup ?? undefined}
         boutique={
           selectedOrderDetails
             ? fastFoods.find((f) => f.id === selectedOrderDetails.fastFoodId)
@@ -480,54 +488,3 @@ export const CartStatusPanel: React.FC<CartStatusPanelProps> = ({
     </View>
   );
 };
-
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  // Bloc affiché à la place de la liste pendant un rafraîchissement de retour
-  // dans l'app. Centré verticalement sur la zone libre sous l'en-tête.
-  refreshingBlock: {
-    gap: 12,
-  },
-  // Barre de filtres du bas : chips de statut + bouton du bottom sheet.
-  bottomBar: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    // Voile clair par-dessus le blur : lisible sans masquer le scroll derrière.
-    backgroundColor: "rgba(255,255,255,0.55)",
-    overflow: "hidden",
-    borderTopWidth: 1,
-    borderTopColor: "#f0f0f0",
-    gap: 10,
-  },
-  filterBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    // Soft (comme le marchand) : blanc + bordure grise, icône noire.
-    backgroundColor: DS.bg,
-    borderWidth: 1,
-    borderColor: DS.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 40,
-    gap: 12,
-  },
-  emptyText: {
-    marginTop: 10,
-    color: Theme.colors.gray[400],
-    fontSize: 16,
-    textAlign: "center",
-  },
-});

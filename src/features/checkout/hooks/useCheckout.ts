@@ -14,10 +14,12 @@ import { computeCheckoutPrices } from "../utils/checkoutPrices";
 import { useDeliveryGrouping } from "./useDeliveryGrouping";
 import { checkStock, checkDelivery } from "../utils/checkoutValidation";
 import { t, useLanguage } from "@/src/i18n";
+import { useFastFoodContext } from "../../restaurants/context/FastFoodContext";
 
 export const useCheckout =(menu: Menu | null, initialOrder?: any | null, onChange?: (order: any) => void) => {
   useLanguage();
   const { userData, user } = useAuth();
+  const homeCityName = useFastFoodContext().homeCity.city;
   const registerPaymentHandler = useCallback(
     (handler: (data: any) => void) => socketService.registerPaymentHandler(handler),
     [],
@@ -229,6 +231,8 @@ export const useCheckout =(menu: Menu | null, initialOrder?: any | null, onChang
       // Prix de livraison unique (le backend connaît le type via `type`).
       deliveryData.prix = prices.deliveryPrice;
       if (delivery.address) deliveryData.location = delivery.address;
+      // Ville de livraison (ville du home) : code ville du numéro de commande (backend, migration 107).
+      if (homeCityName) deliveryData.city = homeCityName;
       if (delivery.voiceNoteUri) deliveryData.voiceNoteUri = delivery.voiceNoteUri;
       if (delivery.note) deliveryData.note = delivery.note;
 
@@ -295,7 +299,7 @@ export const useCheckout =(menu: Menu | null, initialOrder?: any | null, onChang
     }
 
     return returnedOrder;
-  }, [menu, userData, selectedPackaging, selectedDrinks, drinkQuantities, delivery, quantity, selectedPriceIndex, initialOrder]);
+  }, [menu, userData, selectedPackaging, selectedDrinks, drinkQuantities, delivery, quantity, selectedPriceIndex, initialOrder, homeCityName]);
 
   useEffect(() => {
     if (onChange && menu && userData && isInitialized) {

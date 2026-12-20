@@ -1,9 +1,7 @@
-// En-tete du sheet commande marchand, corbeille a droite. Trois cas :
-// - plusieurs zones : nom + chips de ZONES (les numeros sont sous les onglets) ;
-// - une zone, plusieurs commandes : titre = lieu + heure (`user.headline`) a la place du
-//   nom, chips des numeros de commande dessous ;
-// - une seule commande : nom + ligne lieu + heure.
-// Compteur « +N » de debordement sur les chips. Extrait de MerchantOrderBottomSheet (R26).
+// En-tete du sheet commande marchand, corbeille a droite. Plusieurs commandes : titre =
+// lieu + heure de la Cmd selectionnee (`user.headline`), chips des numeros dessous (compteur
+// « +N » de debordement). Une seule commande : nom du client puis lieu + heure.
+// Extrait de MerchantOrderBottomSheet (R26).
 import React, { useCallback, useState } from 'react';
 import { merchantChipNumberOf } from "../../orders/utils/orderNumber";
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -17,9 +15,6 @@ import { styles } from './MerchantOrderBottomSheet.styles';
 type Props = {
   user: DeliveryUser;
   hasMultiple: boolean;
-  zones: string[];
-  selectedZone: string;
-  onSelectZone: (zone: string) => void;
   orderList: Commande[];
   selectedOrderIdx: number;
   onSelectOrder: (idx: number) => void;
@@ -28,7 +23,7 @@ type Props = {
 };
 
 export function MerchantOrderSheetHeader({
-  user, hasMultiple, zones, selectedZone, onSelectZone, orderList,
+  user, hasMultiple, orderList,
   selectedOrderIdx, onSelectOrder, panHandlers, onDelete,
 }: Props) {
   // ─── Chips « Cmd » du header : compteur de débordement « +N » ───────────────
@@ -66,48 +61,10 @@ export function MerchantOrderSheetHeader({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.userName} numberOfLines={1}>
-            {hasMultiple && zones.length <= 1 ? user.headline : user.name}
+            {hasMultiple ? user.headline : user.name}
           </Text>
-          {hasMultiple && zones.length > 1 ? (
-            /* Multi-zones : chips de ZONES (les Cmd sont sous les onglets). */
-            <View style={styles.cmdRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.cmdScroll}
-                style={{ flexShrink: 1 }}
-                onScroll={handleCmdScroll}
-                scrollEventThrottle={16}
-                onLayout={handleCmdLayout}
-                onContentSizeChange={handleCmdContentSize}
-              >
-                {zones.map((z) => (
-                  <TouchableOpacity
-                    key={z}
-                    style={[styles.cmdChip, selectedZone === z && styles.cmdChipActive]}
-                    onPress={() => onSelectZone(z)}
-                  >
-                    <Text
-                      style={[
-                        styles.cmdChipText,
-                        selectedZone === z && styles.cmdChipTextActive,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {z}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-              {/* Débordement : « +N » tant que la liste n'a pas été scrollée. */}
-              {hiddenCount > 0 && (
-                <View style={styles.cmdMore}>
-                  <Text style={styles.cmdMoreText}>+{hiddenCount}</Text>
-                </View>
-              )}
-            </View>
-          ) : hasMultiple ? (
-            /* Zone unique (livraison ou sur place) : chips des numéros sous le titre lieu + heure. */
+          {hasMultiple ? (
+            /* Plusieurs commandes : numéros sous le titre lieu + heure, qui suit la Cmd touchée. */
             <View style={styles.cmdRow}>
               <ScrollView
                 horizontal

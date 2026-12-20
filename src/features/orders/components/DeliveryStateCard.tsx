@@ -27,7 +27,6 @@ interface Props {
 
 export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLink, shopLogo }: Props) {
   const [link, setLink] = useState<string | null>(null);
-  const [code, setCode] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -37,7 +36,6 @@ export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLi
       .then((r) => {
         if (!alive) return;
         setLink(r.whatsappLink || r.text);
-        setCode(r.code);
       })
       .catch((e) => {
         console.warn("[DeliveryStateCard] code de livraison :", e?.message);
@@ -81,7 +79,6 @@ export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLi
             logoMargin={2}
             logoBorderRadius={4}
           />
-          {code ? <Text style={styles.deliveredText}>{code}</Text> : null}
         </>
       ) : failed ? (
         <Text style={styles.deliveredText}>{t("Code indisponible")}</Text>

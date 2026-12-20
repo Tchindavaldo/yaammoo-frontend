@@ -26,6 +26,7 @@ yaammoo/src/features/merchant/
     ├── shop/ShopOrderManagePanel.tsx   # Copie R16 pour la page entière app/shop/orders.tsx (sans navbar)
     ├── shop/ShopPageFrame.tsx          # Cadre des pages app/shop/* : safe-area basse par OS + troncature
     ├── MerchantOrderCard.tsx           # Carte commande côté marchand (avec bouton avancer statut)
+    ├── merchantOrderCardLabel.ts       # Libellés « N cmd … » / « N plats · … » de la carte (montant après le nombre quand le numéro remplace le montant)
     ├── MerchantFilterSheet.tsx          # Bottom sheet filtres : dates aujourd'hui/à venir (haut),
     │                                    #   périodes de livraison multi-cochables (milieu), dates passées (bas)
     ├── MerchantStickyChipsRow.tsx      # Chips de statut de la barre du bas (copie R16 de StickyChipsRow)
@@ -272,6 +273,13 @@ où `<livraison>` vaut `livrée à <heure>`, `livraison express` ou `pas de livr
 - **Montant** — cas 1 (ligne groupée) : `computeGrandTotal(sheetOrders)`, la **même**
   valeur que le « Total général » de l'onglet Montant du sheet. Cas 2 (commande seule) :
   `order.total`, inchangé — seul le libellé change.
+- **Numéro à la place du montant** (`merchantListNumberOf`, `orders/utils/orderNumber.ts`) :
+  le titre affiche le **numéro du groupe** (`groupNumber`, ex. `YDE-SA4-G001`) pour une
+  ligne groupée, sinon le **numéro de la commande** (`orderNumber`), dès qu'il existe (sans
+  filtre de statut). Le montant passe alors dans le libellé, juste après le nombre :
+  `2 plats · 3500 F · livrée à 13h`, `3 cmd · 7000 F · livrées à 12h`. Sans numéro :
+  affichage inchangé (montant en titre, libellé sans montant). Libellés dans
+  `merchantOrderCardLabel.ts` (extrait de la carte, R26).
 
 **Bouton d'action** : avance le statut selon la transition backend (pas de statut cible envoyé explicitement — le backend détermine le suivant).
 

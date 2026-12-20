@@ -27,6 +27,8 @@ import {
   computeItemsTotal,
 } from "./MerchantOrderMontantTab";
 import { DS } from "@/src/theme/ds";
+import { merchantListNumberOf } from "../../orders/utils/orderNumber";
+import { buildGroupLabel, dishesLabel } from "./merchantOrderCardLabel";
 import { t, useLanguage } from "@/src/i18n";
 
 /** Hauteur fixe d'une carte commande (mesurée ~94.33) → sert au snap de la liste. */
@@ -302,37 +304,10 @@ export const MerchantOrderCard: React.FC<MerchantOrderCardProps> = ({
     ? computeGrandTotal(groupedOrders)
     : order.total || 0;
 
-  /**
-   * "N cmd livrées à 12h" / "N cmd livraison express" / "N cmd · pas de livraison".
-   * Rendu pour une ligne groupée, et aussi pour une commande seule dès qu'elle
-   * porte au moins un extra ou une boisson — quel que soit le mode de livraison,
-   * y compris sur place (le libellé bascule alors sur "pas de livraison").
-   * `n` = nombre de COMMANDES (pas d'articles) : la taille du groupe, ou 1 pour
-   * une commande seule.
-   */
-  const buildGroupLabel = (n: number) => {
-    const plural = n > 1 ? "s" : "";
-    const d = order.delivery as any;
-    if (d?.status !== true) return t("{{a}} cmd · pas de livraison", { a: n });
-    if (d?.type === "express") return t("{{a}} cmd livraison express", { a: n });
-    const time = d?.time || d?.hour;
-    return time
-      ? t("{{a}} cmd livrée{{b}} à {{c}}", { a: n, b: plural, c: time })
-      : t("{{a}} cmd livrée{{b}}", { a: n, b: plural });
-  };
-
-  /**
-   * Partie "livraison" seule, sans préfixe "N cmd" : "livrée à 13h06",
-   * "livraison express" ou "pas de livraison". Suffixe le nom du plat quand la
-   * commande est seule et sans extra ni boisson.
-   */
-  const deliverySuffix = (() => {
-    const d = order.delivery as any;
-    if (d?.status !== true) return t("pas de livraison");
-    if (d?.type === "express") return t("livraison express");
-    const time = d?.time || d?.hour;
-    return time ? t("livrée à {{a}}", { a: time }) : t("livrée");
-  })();
+  // Numéro de commande (ou de groupe) à la place du montant ; le montant passe alors dans le
+  // libellé, après le nombre. Sans numéro : affichage inchangé (montant en titre).
+  const listNumber = merchantListNumberOf(order, groupedOrders);
+  const labelAmount = listNumber ? totalPrice : null;
   const userRank = (order as any).rank || 1;
   const menuImage =
     (order.menu as any)?.coverImage || (order.menu as any)?.image;
@@ -406,13 +381,13 @@ export const MerchantOrderCard: React.FC<MerchantOrderCardProps> = ({
         <View style={styles.summaryInfo}>
           <View style={styles.summaryTopRow}>
             <View style={styles.summaryTitleContainer}>
-              <Text style={styles.summaryPrice}>{totalPrice} F{!groupedOrders && order.orderNumber ? <Text style={styles.orderNumberSub}>{` ${order.orderNumber}`}</Text> : null}</Text>
+              <Text style={styles.summaryPrice}>{listNumber ?? `${totalPrice} F`}</Text>
               <Text style={styles.summaryName} numberOfLines={1}>
                 {groupedOrders
-                  ? ` ${buildGroupLabel(groupedOrders.length)}`
+                  ? ` ${buildGroupLabel(order, groupedOrders.length, labelAmount)}`
                   : pickedCount > 0
-                    ? ` ${buildGroupLabel(1)}`
-                    : t(" {{a}} plat{{b}} · {{c}}", { a: quantity, b: quantity > 1 ? "s" : "", c: deliverySuffix })}
+                    ? ` ${buildGroupLabel(order, 1, labelAmount)}`
+                    : dishesLabel(order, quantity, labelAmount)}
               </Text>
             </View>
             <View style={styles.rankContainer}>

@@ -2,7 +2,12 @@
 import { useEffect } from "react";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
+import { showToast } from "@/src/services/globalToast";
+import { isSupportChatOpen } from "../../support/services/openSupportThread";
+
+/** Notification du support (type `Support`) alors que le chat est ouvert : rien a montrer. */
+const inOpenSupportChat = (data: any): boolean => data?.type === "Support" && isSupportChatOpen();
 import { useAuth } from "../../auth/context/AuthContext";
 import axios from "axios";
 import { Config } from "@/src/api/config";
@@ -26,12 +31,15 @@ Notifications.setNotificationHandler({
     const target = (n.request.content.data as any)?.userId;
     const me = auth.currentUser?.uid;
     const mine = !target || !me || target === me;
+    // App ouverte : jamais de notification SYSTEME (comme WhatsApp) ; la notif s'affiche en
+    // bandeau dans l'app (toast global, voir `receivedSub`). Hors de l'app : push systeme.
+    const foreground = AppState.currentState === "active";
     return {
-      shouldShowAlert: mine,
-      shouldPlaySound: mine,
+      shouldShowAlert: mine && !foreground,
+      shouldPlaySound: mine && !inOpenSupportChat(n.request.content.data),
       shouldSetBadge: mine,
-      shouldShowBanner: mine,
-      shouldShowList: mine,
+      shouldShowBanner: mine && !foreground,
+      shouldShowList: mine && !foreground,
     };
   },
 });
@@ -89,7 +97,16 @@ export const useNotificationSetup = () => {
 
     // Notif reçue app ouverte : pas de refresh auto (seul le pull-to-refresh le déclenche).
     // Le socket `newNotification` injecte déjà la notif dans le state.
-    const receivedSub = Notifications.addNotificationReceivedListener(() => { });
+    // Elle s'affiche en bandeau en haut de l'app (toast global), pas en notification systeme.
+    const receivedSub = Notifications.addNotificationReceivedListener((n) => {
+      const { title, body, data } = n.request.content;
+      const target = (data as any)?.userId;
+      const me = auth.currentUser?.uid;
+      if (target && me && target !== me) return;
+      if (AppState.currentState !== "active" || inOpenSupportChat(data)) return;
+      const text = [title, body].filter(Boolean).join(" : ");
+      if (text) showToast(text, "info", 4000);
+    });
 
     // Note: avec APNs direct (iOS) + FCM direct (Android), expo-notifications
     // gère déjà le foreground via addNotificationReceivedListener.

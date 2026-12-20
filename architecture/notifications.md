@@ -421,3 +421,13 @@ une OTA ne les ajoute pas.
 - **Écran de discussion** : `yaammoo_chat.wav` joué par
   `src/services/audio/chatSound.ts` (`expo-audio`) à l'arrivée d'un message de
   l'autre partie (`useSupportConversation`, `useMerchantSupportConversation`).
+
+## Premier plan : bandeau dans l'app, jamais de notification systeme (20/12/2026)
+
+App ouverte (`AppState` = `active`), `setNotificationHandler` n'affiche AUCUNE notification
+systeme (alerte, bandeau, liste) ; `addNotificationReceivedListener` montre `titre : texte` dans
+le toast global (`showToast`, haut de l'ecran, glissable), comme WhatsApp. App en arriere-plan
+ou fermee : push systeme habituelle, a chaque message. Les reponses du support ne declenchent
+aucune push (backend, `architecture/support.md`).
+
+Chat support ouvert (`isSupportChatOpen`, `features/support/services/openSupportThread.ts`) : une notification de type `Support` n'affiche ni bandeau ni son, la reponse se voit deja dans le chat.

@@ -448,7 +448,7 @@ sert aussi au marchand (`MerchantOrderBottomSheet`), R16.
 Visible si `status === delivering || status === delivered`.
 - Infos livreur (nom, note, stats) ou infos marchand si c'est lui qui livre
 - **Notation** : bouton « Noter » apparaît si `profile?.canRate` (scope `public` pour livreur, `client` pour marchand)
-- QR code (delivering) ou BikeAnimation + « Livré » (delivered) — le QR client = lien WhatsApp
+- QR code seul, sans code écrit dessous (delivering), ou BikeAnimation + « Livré » (delivered) — le QR client = lien WhatsApp
   « LIVRÉ <orderId> <code> » (`GET /order/:orderId/delivery-code`), voir [driver.md](driver.md)
   Logo de la boutique au centre (`boutique.logo`, passé par `OrderBottomSheet` → `DriverInfoTab`
   → `DeliveryStateCard`), logo de l'app sinon ; correction d'erreur `H`.

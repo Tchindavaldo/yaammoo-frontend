@@ -47,7 +47,7 @@ yaammoo/src/features/orders/
     ├── DriverInfoTab.tsx      # Tab « Livreur » (infos + stats + notation livreur)
     ├── RateMenuTab.tsx        # Tab « Noter » (image plat + stats + notation plat)
     ├── OrderBottomSheet.tsx   # Bottom sheet détail d'une commande (assemblage : animations, onglets)
-    ├── OrderSheetHeader.tsx   # En-tête du sheet : avatar boutique, adresse ou chips « Cmd N » (+N), ou numéro de commande dès la livraison
+    ├── OrderSheetHeader.tsx   # En-tête du sheet : avatar boutique, adresse ou chips « Cmd N » (+N), ou numéro de commande dès qu'il existe
     ├── OrderSheetTabBar.tsx   # Barre d'onglets (défile si trop d'onglets)
     ├── OrderLivraisonTab.tsx  # Tab « Livraison » (+ bouton d'annulation en bas)
     ├── OrderCancelButton.tsx  # « Annuler la commande » (pending) : devis GET /order/cancel-quote, puis PUT /order cancelByUser ; boutique WhatsApp : demande au marchand (cancelRequest) ; bouton colle sous le contenu ; la confirmation (`OrderCancelConfirm`, design StaffConfirmDialog, état dans `hooks/useOrderCancel`) remplace TOUT le contenu de l onglet Livraison
@@ -513,12 +513,12 @@ servi tel quel).
 ## Numéro de commande et de groupe (backend migration 107)
 
 - `Commande.orderNumber` (DLA-MA2-0012) et `groupNumber` (DLA-MA2-G007), posés par le
-  backend au départ en livraison (`utils/orderNumber.ts`) :
+  backend au paiement (`utils/orderNumber.ts`) :
   - ligne de liste (`ClientOrderCard`, `listNumberOf`) : numéro du groupe pour une ligne
     groupée, sinon numéro de la commande, à la place du montant, dans tous les onglets (en
     attente, en cours, terminées), dès que le numéro existe. Montant gardé sans numéro ;
   - puces de la fiche (`OrderSheetHeader`, `orderNumberOf`) : numéro de chaque commande au
-    lieu de « Cmd N », seulement en livraison et livrées.
+    lieu de « Cmd N », dès qu'il existe (« Cmd N » sans numéro).
 - Fiche ouverte sur un groupe (`CartStatusPanel` → `hooks/useLiveSheetGroup.ts`) : le
   groupe est relu en direct dans la liste ; une commande livrée sort des puces, la fiche
   se ferme quand le groupe est vide.

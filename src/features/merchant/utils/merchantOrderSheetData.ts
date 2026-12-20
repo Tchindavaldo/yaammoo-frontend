@@ -4,6 +4,7 @@
 import { Commande } from '@/src/types';
 import { DS } from "@/src/theme/ds";
 import { t as tr } from "@/src/i18n";
+import { deliveryHeadline } from "@/src/features/orders/utils/deliveryHeadline";
 
 export type OrderItem = {
   name: string;
@@ -86,19 +87,6 @@ export function buildItems(order: Commande): OrderItem[] {
   return items;
 }
 
-// ─── Ligne sous le nom : lieu + heure selon le choix du client ───────────────
-function buildHeadline(order: Commande): string {
-  const d = order.delivery as any;
-  const time = d?.time || d?.hour || '';
-  if (d?.status !== true) {
-    return time ? tr("Récupérée sur place à {{a}}", { a: time }) : tr("Récupérée sur place");
-  }
-  const place = d?.zone || d?.location || '';
-  if (!place) return time && d?.type !== 'express' ? tr("Livrée à {{a}}", { a: time }) : tr("Livraison express");
-  if (d?.type === 'express') return tr("Livraison express à {{a}}", { a: place });
-  return time ? tr("Livrée à {{a}} à {{b}}", { a: place, b: time }) : tr("Livrée à {{a}}", { a: place });
-}
-
 // ─── Construit le DeliveryUser à partir d'une Commande ───────────────────────
 export function buildUser(order: Commande): DeliveryUser {
   const first = order.userData?.firstName || 'Client';
@@ -128,7 +116,7 @@ export function buildUser(order: Commande): DeliveryUser {
     note: order.delivery?.note || tr("Aucune note de livraison."),
     voiceNoteUri: order.delivery?.voiceNoteUri || '',
     zone: (order.delivery as any)?.zone || '',
-    headline: buildHeadline(order),
+    headline: deliveryHeadline(order),
     deliveryPrice: Number((order.delivery as any)?.prix) || 0,
     orders: buildItems(order),
   };

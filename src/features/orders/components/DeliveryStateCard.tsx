@@ -2,6 +2,7 @@
 // Zone droite de la tab « Livreur » (DriverInfoTab) : QR code de livraison (commande `delivering`)
 // ou vélo figé + « Livré » (`delivered`). Côté client (`fetchLink`), le QR contient le lien WhatsApp
 // « LIVRÉ <orderId> <code> » du backend : le marchand sans app le scanne avec l'appareil photo.
+// Logo de la boutique au centre (logo de l'app sinon).
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
@@ -11,6 +12,8 @@ import { DS } from "@/src/theme/ds";
 import { t } from "@/src/i18n";
 import { styles } from "./DriverInfoTab.styles";
 
+const APP_LOGO = require("@/assets/images/logo.png");
+
 interface Props {
   isDelivered: boolean;
   orderId: string;
@@ -18,9 +21,11 @@ interface Props {
   fallbackValue: string;
   /** true (client) : QR = lien WhatsApp de validation, lu sur le backend. */
   fetchLink: boolean;
+  /** Logo de la boutique au centre du QR client (logo de l'app sinon). */
+  shopLogo?: string;
 }
 
-export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLink }: Props) {
+export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLink, shopLogo }: Props) {
   const [link, setLink] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,7 +70,17 @@ export function DeliveryStateCard({ isDelivered, orderId, fallbackValue, fetchLi
     <View style={styles.statePlaceholder}>
       {link ? (
         <>
-          <QRCode value={link} size={84} />
+          {/* Logo au centre : correction d'erreur maximale (H) pour rester lisible. */}
+          <QRCode
+            value={link}
+            size={84}
+            ecl="H"
+            logo={shopLogo ? { uri: shopLogo } : APP_LOGO}
+            logoSize={20}
+            logoBackgroundColor={DS.onInk}
+            logoMargin={2}
+            logoBorderRadius={4}
+          />
           {code ? <Text style={styles.deliveredText}>{code}</Text> : null}
         </>
       ) : failed ? (

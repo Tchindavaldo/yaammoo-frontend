@@ -12,10 +12,12 @@ import {
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
 import { orderNumberOf } from "../utils/orderNumber";
+import { deliveryHeadline } from "../utils/deliveryHeadline";
 
 /**
  * En-tête du détail client (`OrderBottomSheet`) : avatar de la boutique +
- * nom, puis l'adresse — ou, sur une ligne multi-commandes, les chips « Cmd N »
+ * nom (commande seule : son numéro), puis lieu + heure (`deliveryHeadline`) — ou, sur une
+ * ligne multi-commandes, les chips « Cmd N »
  * avec leur badge « +N » de débordement. Porte la poignée de swipe
  * (`panHandlers`). Sorti d'`OrderBottomSheet` (R4), rendu inchangé.
  */
@@ -75,7 +77,10 @@ export function OrderSheetHeader({
           </View>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.userName}>{boutique?.nom || t("Boutique")}</Text>
+          {/* Commande seule : son numéro en titre (sinon le nom de la boutique). */}
+          <Text style={styles.userName} numberOfLines={1}>
+            {(!hasMultiple && orderNumberOf(selectedOrder)) || boutique?.nom || t("Boutique")}
+          </Text>
           {hasMultiple ? (
             /* Multi-commandes : chips Cmd 1/2/3… à la place de l'adresse. */
             <View style={styles.cmdRow}>
@@ -120,7 +125,7 @@ export function OrderSheetHeader({
             </View>
           ) : (
             <Text style={styles.userAddr} numberOfLines={1}>
-              {selectedOrder?.delivery?.location || t("Sur place")}
+              {selectedOrder ? deliveryHeadline(selectedOrder) : t("Sur place")}
             </Text>
           )}
         </View>

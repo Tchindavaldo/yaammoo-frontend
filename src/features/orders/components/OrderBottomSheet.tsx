@@ -219,7 +219,7 @@ export const OrderBottomSheet: React.FC<Props> = ({
           contentContainerStyle={{ paddingTop: 16, paddingBottom: 0 }}
           showsVerticalScrollIndicator={false}
         >
-          <DriverInfoTab order={selectedOrder!} allowRating />
+          <DriverInfoTab order={selectedOrder!} allowRating shopLogo={boutique?.logo} />
         </ScrollView>
       );
     }

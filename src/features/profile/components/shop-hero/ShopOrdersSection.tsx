@@ -12,6 +12,7 @@ import { ShopPeriodSheet } from "./ShopPeriodSheet";
 /**
  * « Nouveau design » : section Commandes (maquette O5), 6 statuts en grille
  * 3 colonnes + « Tout voir » vers la page commandes marchand.
+ * « Tout voir » reduit a son icone (chevron) pour laisser la place a la pastille.
  * Pastille « X commandes futures » a droite du titre (commandes a traiter apres aujourd'hui) :
  * ouvre la page commandes sur le prochain jour concerne (param `date`).
  * Commandes de la boutique (MerchantContext) sur la periode choisie (defaut :
@@ -85,18 +86,18 @@ export function ShopOrdersSection() {
             onPress={openFuture}
             hitSlop={6}
             accessibilityRole="button"
-            style={{ marginLeft: 8, marginRight: "auto", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: DS.surface }}
+            style={{ marginLeft: 6, marginRight: "auto", flexShrink: 1, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: DS.surface }}
           >
-            <Text style={{ fontSize: 12, fontWeight: "600", color: DS.accentInk }}>
+            <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: "600", color: DS.accentInk }}>
               {future.count > 1
                 ? t("{{a}} commandes futures", { a: future.count })
                 : t("1 commande future")}
             </Text>
           </Pressable>
         )}
-        <Pressable onPress={open} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-          <Text style={{ fontSize: 13, fontWeight: "600", color: DS.accentInk }}>{t("Tout voir")}</Text>
-          <Ionicons name="chevron-forward" size={14} color={DS.accentInk} />
+        {/* « Tout voir » réduit à son icône : la place va à la pastille des commandes futures. */}
+        <Pressable onPress={open} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Tout voir")} style={{ marginLeft: 6 }}>
+          <Ionicons name="chevron-forward" size={18} color={DS.accentInk} />
         </Pressable>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

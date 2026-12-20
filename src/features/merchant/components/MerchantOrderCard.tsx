@@ -406,7 +406,7 @@ export const MerchantOrderCard: React.FC<MerchantOrderCardProps> = ({
         <View style={styles.summaryInfo}>
           <View style={styles.summaryTopRow}>
             <View style={styles.summaryTitleContainer}>
-              <Text style={styles.summaryPrice}>{totalPrice} F{!groupedOrders && order.orderNumber ? <Text style={styles.orderNumberSub}>{` ${order.orderNumber}`}</Text> : null}</Text>
+              <Text style={styles.summaryPrice}>{totalPrice} F</Text>
               <Text style={styles.summaryName} numberOfLines={1}>
                 {groupedOrders
                   ? ` ${buildGroupLabel(groupedOrders.length)}`

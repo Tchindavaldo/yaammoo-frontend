@@ -54,12 +54,6 @@ export const styles = StyleSheet.create({
     fontWeight: "900",
     color: DS.accent,
   },
-  // Numéro de commande (essai) en indice à droite du montant.
-  orderNumberSub: {
-    fontSize: 9,
-    fontWeight: "600",
-    color: DS.slate500,
-  },
   summaryChipsRow: {
     flexDirection: "row",
     alignItems: "center",

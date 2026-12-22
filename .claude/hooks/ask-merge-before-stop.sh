@@ -11,6 +11,11 @@ case "$branch" in main|dev|HEAD) exit 0 ;; esac
 git rev-parse --verify -q origin/dev >/dev/null || exit 0
 ahead=$(git rev-list --count origin/dev..HEAD 2>/dev/null || echo 0)
 [ "$ahead" -gt 0 ] || exit 0
+# Des commits mais aucun fichier a apporter : rien a fusionner, pas de demande.
+# Cas : commits de fusion dev -> main (1er test), travail deja repris dans dev
+# par un squash (2e test, contenu identique).
+git diff --quiet origin/dev...HEAD 2>/dev/null && exit 0
+git diff --quiet origin/dev HEAD 2>/dev/null && exit 0
 reason="R29/R25 : la branche '$branch' a $ahead commit(s) absents de dev. Avant de finir, envoie une DEMANDE via l'outil AskUserQuestion (boutons Valider / Refuser) pour fusionner '$branch' dans dev. Valider = fusion + push de dev. Jamais un simple message texte."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"
 exit 0

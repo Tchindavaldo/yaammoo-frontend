@@ -450,7 +450,8 @@ branche de session), on **ne s'arrête pas** sur cette branche en silence :
 
 **Appliqué par le harness** : `.claude/hooks/ask-merge-before-stop.sh` (hook
 `Stop`) bloque la fin du tour tant que la branche a des commits absents de
-`origin/dev`, et exige la demande `AskUserQuestion`. Règle identique côté backend (R25).
+`origin/dev` **qui changent des fichiers** (de simples commits de fusion ne
+comptent pas), et exige la demande `AskUserQuestion`. Règle identique côté backend (R25).
 
 ## R30 — Language: English + correction of the user's message (MANDATORY)
 

@@ -51,6 +51,8 @@ Côté marchand, le suivi reste complet dans l'onglet « Terminées » (3 sous-t
 src/features/driver/
 ├── context/DriverContext.tsx   # orders assignées, updateStatus, upsert socket
 ├── hooks/useDriver.ts
+├── hooks/useShopScanOnly.ts    # boutique relais (`relayShop`) ou WhatsApp (`whatsappOrders`) :
+│                                #   GET /fastFood/:id, cache de session → « Scanner » au lieu de « Terminer »
 ├── services/driverService.ts   # GET /order/driver/:driverId · PUT /order (+driverId)
 │                                #   getDriverInfo (GET /driver/:id, scope auto) · rateDriver (POST)
 └── components/
@@ -59,11 +61,18 @@ src/features/driver/
     │                            #   icône → DriverFilterSheet. PAS de stat-boxes.
     ├── DriverFilterSheet.tsx    # bottom sheet filtres : boutiques (nb en attente) + dates
     ├── DriverOrderPanel.tsx     # clone "Terminées" (groupes + sous-tabs, sans stat-boxes)
-    └── DriverOrderCard.tsx      # carte (Lancer / Terminer / badge "Livré" / détails)
+    ├── DriverOrderCard.tsx      # carte (Lancer / Terminer ou Scanner / badge "Livré" / détails)
+    └── DriverCardQrScanner.tsx  # copie R16 de orders/DeliveryQrScanner : bouton « Scanner » de la carte
 app/(tabs)/driver.tsx           # route conservée mais HORS navbar (href: null permanent)
 ```
 
 Provider monté dans `app/_layout.tsx` sous `MerchantProvider`.
+
+**Scanner au lieu de Terminer** (décision du 22/12/2026) : pour une boutique
+relais ou WhatsApp, la livraison se valide seulement par le QR du client (le
+serveur refuse « livrée » sans QR). La carte montre alors « Scanner », qui ouvre
+`DriverCardQrScanner` (WhatsApp prérempli « LIVRÉ … », validé par le serveur).
+Les livreurs des boutiques de l'app gardent « Terminer ».
 
 ## Socket
 

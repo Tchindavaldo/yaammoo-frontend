@@ -219,12 +219,13 @@ export const MenuManagePanel: React.FC<MenuManagePanelProps> = ({
         </View>
       </View>
 
-      {/* Moins de 3 plats disponibles : la boutique n'est pas montrée aux clients. */}
-      {stats.available < 3 && (
+      {/* Aucun plat disponible : la boutique n'est pas montrée aux clients
+          (plus de minimum de 3 plats depuis le 22/12/2026). */}
+      {stats.available < 1 && (
         <View style={styles.minMenusNotice}>
           <Ionicons name="information-circle-outline" size={16} color={DS.accent} />
           <Text style={styles.minMenusText}>
-            {t("Ajoutez au moins 3 menus pour que votre boutique soit visible par les clients")}
+            {t("Ajoutez au moins un menu pour que votre boutique soit visible par les clients")}
           </Text>
         </View>
       )}

@@ -154,6 +154,14 @@ export const useCheckout =(menu: Menu | null, initialOrder?: any | null, onChang
     }
   }, [initialOrder, lastOrderId, availableDrinks, availablePackaging]);
 
+  // Raccourci « x2 / x3 » du home (`restaurants/utils/quantityShortcuts.ts`) :
+  // le menu arrive avec sa quantité. Seule la quantité change ; extras et
+  // boissons restent comptés une fois (computeCheckoutPrices, inchangé).
+  useEffect(() => {
+    const preset = Number((menu as any)?.presetQuantity);
+    if (!initialOrder && Number.isInteger(preset) && preset > 1) setQuantity(preset);
+  }, [menu, initialOrder]);
+
   // Groupage : départ déjà payé → course offerte (loader sur la carte).
   useDeliveryGrouping(delivery, setDelivery, (menu as any)?.fastFoodId, userData?.uid);
 

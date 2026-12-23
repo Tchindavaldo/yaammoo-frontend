@@ -19,7 +19,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { AppState, Image, StyleSheet } from "react-native";
+import { AppState, Dimensions, Image, StyleSheet } from "react-native";
 import { HOME_DESIGN, V4_BACKGROUNDS, V5_BACKGROUNDS } from "./designs/item/config";
 import { FEE_FREE, shopDeliveryFeeLabel } from "../utils/shopDeliveryFee";
 import {
@@ -34,6 +34,7 @@ import { designNumberFor } from "../utils/designCycle";
 import { getNextDeliveryTime, getShopDeliveryLabel } from "../utils/deliveryUtils";
 import { afterPaint } from "@/src/utils/afterPaint";
 import { formatDistanceKm } from "@/src/utils/formatDistance";
+import { parseShortcutId, shortcutIdOf, shortcutQuantities, shortcutTargetFor } from "../utils/quantityShortcuts";
 import {
   announceNativeList,
   reportNativeDiagnostics,
@@ -141,6 +142,33 @@ const toRow = (
   // Livraison reelle de la boutique : offerte, ou son tarif le moins cher.
   const fee = shopDeliveryFeeLabel(ff);
   const feeOf = (m: any) => (f?.gridRow && m?.__shop ? shopDeliveryFeeLabel(m.__shop) : fee);
+  // Carte native d'un plat ; `qty > 1` = raccourci de quantité (`quantityShortcuts`).
+  const cardOf = (m: any, i: number, id: string, qty: number) => {
+    const fee = feeOf(m);
+    const stock = Math.round(m?.stock ?? 0);
+    const { value, unit } = stockParts(stock);
+    return {
+      id,
+      // Raccourci : « Plat x2 », prix indicatif × quantité (le checkout recalcule).
+      title: qty > 1 ? `${m?.titre ?? ""} x${qty}` : m?.titre ?? "",
+      image: m?.image || null,
+      fallbackImage: fallbackFor(design === GRID_DESIGN ? 7 : design, i),
+      price: `${(m?.prix1 ?? 0) * qty} F`,
+      stock,
+      rating: (m?.votes ?? 0) > 0 ? String(m?.rating ?? 0) : tr("Nouveau"),
+      votes: Math.round(m?.votes ?? 0),
+      feeLabel: fee,
+      metaFeeLabel: fee === FEE_FREE ? tr("gratuite") : fee,
+      // Design aere : memes libelles que la liste JS (`aere/labels.ts`).
+      stockValue: value,
+      stockUnit: unit,
+      stockLow: isStockLow(stock),
+      stockRatio: stockRatio(stock),
+      feeText: feeText(fee),
+      feeFree: fee === FEE_FREE,
+      eta: DELIVERY_ETA,
+    };
+  };
   return {
     id: String(ff.id),
     design,
@@ -151,35 +179,22 @@ const toRow = (
     votes: Math.round(f?.stats?.votes ?? 0),
     deliveryTime,
     // « 1,2 km » apres « Ouvert » ; vide = position inconnue (rien d'affiche).
-    distance: formatDistanceKm(f?.distanceKm) ?? "",
+    // Boutique relais : « Ouvert · Restaurant partenaire · 1,2 km » (texte JS,
+    // aucune build : le natif affiche ce champ tel quel apres « Ouvert »).
+    distance: [f?.relayShop === true ? tr("Restaurant partenaire") : "", formatDistanceKm(f?.distanceKm) ?? ""]
+      .filter(Boolean)
+      .join(" · "),
     // Sans avis : « Nouveau » (la vue native masque alors le nombre d'avis).
     ratingText: (f?.stats?.votes ?? 0) > 0 ? `${Number(f?.stats?.rating ?? 0).toFixed(1)}/5` : tr("Nouveau"),
     deliveryLabel,
-    menus: (ff.menu ?? []).map((m: any, i: number) => {
-      const fee = feeOf(m);
-      const stock = Math.round(m?.stock ?? 0);
-      const { value, unit } = stockParts(stock);
-      return {
-        id: menuIdOf(ff, m, i),
-        title: m?.titre ?? "",
-        image: m?.image || null,
-        fallbackImage: fallbackFor(design === GRID_DESIGN ? 7 : design, i),
-        price: `${m?.prix1 ?? 0} F`,
-        stock,
-        rating: (m?.votes ?? 0) > 0 ? String(m?.rating ?? 0) : tr("Nouveau"),
-        votes: Math.round(m?.votes ?? 0),
-        feeLabel: fee,
-        metaFeeLabel: fee === FEE_FREE ? tr("gratuite") : fee,
-        // Design aere : memes libelles que la liste JS (`aere/labels.ts`).
-        stockValue: value,
-        stockUnit: unit,
-        stockLow: isStockLow(stock),
-        stockRatio: stockRatio(stock),
-        feeText: feeText(fee),
-        feeFree: fee === FEE_FREE,
-        eta: DELIVERY_ETA,
-      };
-    }),
+    menus: [
+      ...(ff.menu ?? []).map((m: any, i: number) => cardOf(m, i, menuIdOf(ff, m, i), 1)),
+      // Raccourcis x2, x3… du premier plat (rangée incomplète, hors grille).
+      ...(f?.gridRow || !ff.menu?.length
+        ? []
+        : shortcutQuantities(ff.menu.length, ff.menu[0]?.stock, shortcutTargetFor(Dimensions.get("window").width))
+            .map((qty) => cardOf(ff.menu[0], 0, shortcutIdOf(menuIdOf(ff, ff.menu[0], 0), qty), qty))),
+    ],
   };
 };
 
@@ -381,7 +396,9 @@ export const NativeHomeList: React.FC<Props> = ({
 
   const handleMenuPress = useCallback(
     (e: { nativeEvent: { shopId: string; menuId: string } }) => {
-      const { shopId, menuId } = e.nativeEvent;
+      const { shopId } = e.nativeEvent;
+      // Carte raccourci « x2 » : meme plat, quantite reglee dans la sheet.
+      const { menuId, qty } = parseShortcutId(e.nativeEvent.menuId);
       let ff: any = dataRef.current.fastFoods.find((f) => String(f.id) === shopId);
       if (!ff) return;
       let idx = (ff.menu ?? []).findIndex((m: any, i: number) => menuIdOf(ff, m, i) === menuId);
@@ -404,6 +421,7 @@ export const NativeHomeList: React.FC<Props> = ({
         pickupAllowed: ff.pickupAllowed,
         openTime: ff.openTime,
         closeTime: ff.closeTime,
+        ...(qty > 1 ? { presetQuantity: qty } : {}),
       } as Menu);
     },
     [onMenuPress],

@@ -12,6 +12,8 @@ import {
 import MerchantOrderBottomSheet from "../../merchant/components/MerchantOrderBottomSheet";
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
+import { useShopScanOnly } from "../hooks/useShopScanOnly";
+import { DriverCardQrScanner } from "./DriverCardQrScanner";
 
 /** Hauteur fixe d'une carte livreur (alignée sur la carte marchand). */
 export const LIVREUR_CARD_HEIGHT = 94.33;
@@ -31,6 +33,8 @@ interface DriverOrderCardProps {
  * Deux transitions possibles :
  *  - `delivering` (Lancer)  : commande prête → le livreur démarre la course.
  *  - `delivered`  (Terminer): course en cours → le livreur clôt la livraison.
+ *    Boutique relais ou WhatsApp (`useShopScanOnly`) : « Scanner » à la place,
+ *    qui ouvre le scan du QR du client (seule preuve acceptée par le serveur).
  *
  * Tap sur la carte = détails (réutilise le bottom sheet marchand, en lecture).
  */
@@ -42,6 +46,8 @@ export const DriverOrderCard: React.FC<DriverOrderCardProps> = ({
   useLanguage();
   const [modalVisible, setModalVisible] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [scannerVisible, setScannerVisible] = useState(false);
+  const scanOnly = useShopScanOnly((order as any).fastFoodId);
 
   const handleUpdateStatus = async (status: DriverStatus) => {
     setIsUpdating(true);
@@ -113,6 +119,14 @@ export const DriverOrderCard: React.FC<DriverOrderCardProps> = ({
                 <Ionicons name="checkmark-done" size={14} color="#16a34a" />
                 <Text style={styles.deliveredText}>{t("Livré")}</Text>
               </View>
+            ) : isDelivering && scanOnly ? (
+              <TouchableOpacity
+                style={styles.finishBtn}
+                onPress={() => setScannerVisible(true)}
+              >
+                <Ionicons name="qr-code-outline" size={14} color="white" />
+                <Text style={styles.finishBtnText}>{t("Scanner")}</Text>
+              </TouchableOpacity>
             ) : isDelivering ? (
               <TouchableOpacity
                 style={styles.finishBtn}
@@ -140,6 +154,12 @@ export const DriverOrderCard: React.FC<DriverOrderCardProps> = ({
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
       />
+      {scanOnly && (
+        <DriverCardQrScanner
+          visible={scannerVisible}
+          onClose={() => setScannerVisible(false)}
+        />
+      )}
     </View>
   );
 };

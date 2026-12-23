@@ -63,7 +63,8 @@ affiché « Sans marge », non modifiable. Aperçu : `useMenuPriceCheck` envoie
 `feePayer` / `feePayers` ; en mode marchand la case « Frais de retrait » devient
 « Frais » (total retenu) et « Vous recevez » inclut la course la moins chère.
 Aucun calcul dans l'app : règles dans `money-rules.md` §2 bis. Liste des plats :
-bandeau « Ajoutez au moins 3 menus… » sous 3 plats disponibles
+bandeau « Ajoutez au moins un menu… » quand aucun plat n'est disponible
+(plus de minimum de 3 plats depuis le 22/12/2026)
 (`MenuManagePanel`, carte sortie dans `MenuManageCard`, styles dans
 `MenuManagePanel.styles.ts`).
 

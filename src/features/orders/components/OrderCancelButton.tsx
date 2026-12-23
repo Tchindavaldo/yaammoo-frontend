@@ -18,6 +18,11 @@ import { OrderCancel } from "../hooks/useOrderCancel";
  * Sans réponse passé `cancelRequest.resendAt` (réglage backend), « Renvoyer la
  * demande » apparaît à droite : même appel, le marchand reçoit une relance.
  * La décision arrive par le socket `userOrderUpdated` (commande à jour).
+ *
+ * Boutique relais : une fois la commande passée au restaurant (`order.relaySentAt`,
+ * posé par le backend à l'envoi au marchand, qui est payé dès qu'il confirme),
+ * plus d'annulation : un message remplace le bouton. Le backend refuse aussi
+ * l'annulation (devis et PUT, 409 avec message).
  */
 export function OrderCancelButton({ order, cancelState }: { order: Commande; cancelState: OrderCancel }) {
   useLanguage();
@@ -34,6 +39,14 @@ export function OrderCancelButton({ order, cancelState }: { order: Commande; can
     return () => clearTimeout(id);
   }, [resendAt]);
   if ((order as any)?.status !== "pending") return null;
+
+  if ((order as any)?.relaySentAt) {
+    return (
+      <View style={[styles.btn, styles.state]}>
+        <Text style={styles.stateText}>{t("Commande déjà passée au restaurant : elle ne peut plus être annulée.")}</Text>
+      </View>
+    );
+  }
 
   if (request === "refused") {
     return (

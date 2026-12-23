@@ -61,6 +61,11 @@ yaammoo/src/features/checkout/
 
 **Signature** : `useCheckout(menu: Menu | null, initialOrder?: any, onChange?: (order) => void)`
 
+**Quantité préréglée** : un menu qui porte `presetQuantity` (> 1, carte
+raccourci « x2 / x3 » du home, `restaurants/utils/quantityShortcuts.ts`) ouvre
+la sheet avec cette quantité. Rien d'autre ne change : extras et boissons
+comptés une fois, total recalculé par `computeCheckoutPrices`.
+
 **État géré** :
 | State | Type | Rôle |
 |---|---|---|

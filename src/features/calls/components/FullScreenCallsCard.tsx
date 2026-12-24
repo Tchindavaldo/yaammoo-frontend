@@ -9,24 +9,22 @@ import { openFullScreenSettings } from "../hooks/useOrderCall";
 /**
  * Android 14+ : ecran d'appel en grand sur telephone verrouille. Aucune popup n'existe pour ce
  * droit, seulement sa page de reglages : d'ou un vrai bouton, qui dit a quoi il sert.
+ * Une seule ligne, bouton a droite : plus haute, la carte etait coupee en bas de la fiche.
  */
 export function FullScreenCallsCard() {
   useLanguage();
   return (
     <View style={styles.card}>
-      <View style={styles.top}>
-        <Ionicons name="lock-closed" size={18} color={DS.accent} />
-        <View style={styles.texts}>
-          <Text style={styles.title}>{t("Appels sur téléphone verrouillé")}</Text>
-          <Text style={styles.hint}>
-            {t("Quand on vous appelle, l'écran d'appel s'affiche en grand, avec Répondre et Refuser.")}
-          </Text>
-        </View>
+      <Ionicons name="lock-closed" size={18} color={DS.accent} />
+      <View style={styles.texts}>
+        <Text style={styles.title}>{t("Appels sur téléphone verrouillé")}</Text>
+        <Text style={styles.hint}>{t("L'appel s'affiche en grand.")}</Text>
       </View>
       <TouchableOpacity
         style={styles.button}
         onPress={openFullScreenSettings}
         activeOpacity={0.8}
+        hitSlop={8}
         accessibilityRole="button"
       >
         <Text style={styles.buttonText}>{t("Activer")}</Text>
@@ -37,23 +35,26 @@ export function FullScreenCallsCard() {
 
 const styles = StyleSheet.create({
   card: {
-    gap: 12,
-    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: DS.accentAlpha(0.3),
     backgroundColor: DS.accentSoft,
   },
-  top: { flexDirection: "row", gap: 10 },
   texts: { flex: 1 },
-  title: { fontSize: 14, fontWeight: "700", color: DS.ink },
-  hint: { fontSize: 12, lineHeight: 17, color: DS.muted, marginTop: 2 },
+  title: { fontSize: 13, fontWeight: "700", color: DS.ink },
+  hint: { fontSize: 12, color: DS.muted, marginTop: 2 },
   button: {
-    height: 44,
+    height: 36,
+    paddingHorizontal: 14,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: DS.accent,
   },
-  buttonText: { fontSize: 14, fontWeight: "700", color: DS.bg },
+  buttonText: { fontSize: 13, fontWeight: "700", color: DS.bg },
 });

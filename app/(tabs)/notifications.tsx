@@ -104,16 +104,16 @@ export default function NotificationsScreen() {
       openChatPage(notif);
       return;
     }
-    // Appel manqué : la fiche de la commande, onglet « Contact », prête à rappeler.
-    if (isMissedCallPush(notif)) {
-      openOrderContact(notif.orderId);
-      return;
-    }
     setSelectedNotif(notif);
     setDetailVisible(true);
   };
 
   const handleNotifAction = (notif: Notification) => {
+    // Appel manqué : la fiche de la commande, onglet « Contact », prête à rappeler.
+    if (isMissedCallPush(notif)) {
+      openOrderContact(notif.orderId);
+      return;
+    }
     // Deja en mode boutique : ne pas quitter le poste ouvert.
     if (isMerchantNotification(notif) && !isMerchantMode) setMerchantMode(true);
     openPage(workRoute(getNotificationRoute(notif), notif.orderId));

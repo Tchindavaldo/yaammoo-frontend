@@ -13,6 +13,7 @@ import { useDriver } from "@/src/features/driver/hooks/useDriver";
 import { DriverStagePanel } from "./work-orders/DriverStagePanel";
 import type { DateOption } from "@/src/features/driver/components/DriverOrderPanel";
 import { DriverFilterSheet } from "@/src/features/driver/components/DriverFilterSheet";
+import { DriverOrderFocus } from "@/src/features/driver/components/DriverOrderFocus";
 import { showToast } from "@/src/services/globalToast";
 import { t, useLanguage } from "@/src/i18n";
 import { DS } from "@/src/theme/ds";
@@ -182,6 +183,7 @@ function DriverStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps
         periodFilter={periodFilter}
         onSelectPeriod={setPeriodFilter}
       />
+      <DriverOrderFocus />
     </>
   );
 }

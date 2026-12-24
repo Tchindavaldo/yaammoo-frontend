@@ -16,11 +16,12 @@ export interface ChatItem {
   text: string;
   /** ISO 8601. */
   createdAt: string;
-  /** Pose sur un message ecrit sur CE telephone : la bulle garde la meme cle du tap a l'enregistrement. */
+  /**
+   * Donne par le telephone qui ecrit : la bulle garde la meme cle du tap a
+   * l'enregistrement. Un serveur qui le renvoie rend l'echo d'un envoi certain.
+   */
   localId?: string;
   status?: OutgoingStatus;
-  /** Renvoye par les serveurs qui le gerent : identifie a coup sur l'echo d'un envoi. */
-  clientId?: string | null;
 }
 
 let sequence = 0;
@@ -46,8 +47,8 @@ export function receiveMessage<T extends ChatItem>(list: T[], incoming: T, mine:
   if (list.some((m) => m.id === incoming.id)) return list;
   if (mine) {
     const index = list.findIndex((m) =>
-      incoming.clientId
-        ? m.localId === incoming.clientId
+      incoming.localId
+        ? m.localId === incoming.localId
         : m.status === "sending" && m.text === incoming.text,
     );
     if (index >= 0) {
@@ -66,6 +67,25 @@ export function confirmMessage<T extends ChatItem>(list: T[], localId: string, m
   if (index < 0) return others.some((m) => m.id === message.id) ? others : [...others, message];
   others[index] = saved(message, localId);
   return others;
+}
+
+/** Dates ISO 8601 du serveur, toutes au meme format : l'ordre du texte est celui du temps. */
+const byDate = (a: ChatItem, b: ChatItem): number =>
+  a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
+
+/**
+ * Fusionne des messages relus sur le serveur (page plus ancienne, rattrapage
+ * apres une coupure). Le serveur fait foi, dans l'ordre des dates ; ce qui n'est
+ * pas encore enregistre reste en dernier.
+ */
+export function mergeMessages<T extends ChatItem>(list: T[], fresh: T[]): T[] {
+  const isFresh = (m: T) =>
+    fresh.some((f) => f.id === m.id || (!!m.localId && f.localId === m.localId));
+  const kept = list.filter((m) => !isFresh(m));
+  return [
+    ...[...kept.filter((m) => !m.status), ...fresh].sort(byDate),
+    ...kept.filter((m) => !!m.status),
+  ];
 }
 
 /** L'envoi a echoue : la bulle reste, avec la possibilite de reessayer. */

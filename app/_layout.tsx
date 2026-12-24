@@ -21,6 +21,7 @@ import { MerchantWalletProvider } from "@/src/features/merchant/context/Merchant
 import { FastFoodProvider } from "@/src/features/restaurants/context/FastFoodContext";
 import { BonusProvider } from "@/src/features/bonus/context/BonusContext";
 import { NotificationProvider } from "@/src/features/notifications/context/NotificationContext";
+import { ChatProvider } from "@/src/features/chat/context/ChatContext";
 import {
   AuthGateProvider,
   useAuthGate,
@@ -251,6 +252,8 @@ function AppContent() {
           {/* Pages entieres de Settings → Boutique : hors (tabs), donc sans navbar. */}
           <Stack.Screen name="shop" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="account" options={{ animation: "slide_from_right" }} />
+          {/* Discussion livreur <-> client d'une commande (onglet Contact, notification). */}
+          <Stack.Screen name="chat/[orderId]" options={{ animation: "slide_from_right" }} />
           {/* Recherche plats / boutiques, ouverte par la loupe du header du home. */}
           {/* Sans animation sous le splash (ouverture a froid par QR) : le slide laissait voir la page d'auth qui part dessous. */}
           <Stack.Screen name="search" options={{ animation: splashGone ? "slide_from_right" : "none" }} />
@@ -291,6 +294,7 @@ function RootLayout() {
       <MerchantModeProvider>
       <OrderProvider>
         <NotificationProvider>
+        <ChatProvider>
           <StatusBar style="dark" />
           <MerchantProvider>
             <DriverProvider>
@@ -318,6 +322,7 @@ function RootLayout() {
               </MerchantWalletProvider>
             </DriverProvider>
           </MerchantProvider>
+        </ChatProvider>
         </NotificationProvider>
       </OrderProvider>
       </MerchantModeProvider>

@@ -33,6 +33,7 @@ Documentation d'architecture de l'app mobile (client + marchand).
 | [support-merchant.md](./support-merchant.md) | Messages boutique — discussions clients reçues par le marchand (feature séparée, HTTP + socket) |
 | [support.md](./support.md) | Contactez-nous — chat support client (écran plein écran, chips d'objet, historique, HTTP + socket) |
 | [chat-envoi-instantane.md](./chat-envoi-instantane.md) | Règle commune à tous les chats : la bulle part au tap, file d'envoi, échec et renvoi (`src/services/chat/outgoingMessages.ts`) |
+| [chat-livreur-client.md](./chat-livreur-client.md) | **Chat livreur ↔ client** (texte et notes vocales) : page `app/chat/[orderId].tsx`, store de conversation, non lus, notification touchée (`src/services/openPage.ts`) |
 | [boutique-delivery-zones.md](./boutique-delivery-zones.md) | Formulaire boutique (création/édition), zones périodiques/express, villes Cameroun |
 | [home-banners.md](./home-banners.md) | Bannière pub du home — carrousel dynamique, images via `/fastfood/all`, fallback statique |
 | [restaurants.md](./restaurants.md) | Home client — liste **paginée** des boutiques (curseur, recherche serveur), designs, préchargement images, **scroll figé en bas pendant le chargement**, **distance** de chaque boutique (`distanceKm`) ; **tabs catégorie** : données et liste native SÉPARÉES de « Tout » (`category/`, module `CategoryList`) ; **page de recherche** `app/search.tsx` (loupe du header, filtres par catégorie) |
@@ -67,7 +68,7 @@ Documentation d'architecture de l'app mobile (client + marchand).
   - `ios/` régénéré par `expo prebuild` (vidé par défaut) : les retouches Xcode Cloud vivent dans `plugins/withXcodeCloud.js`
 - **State** : Contexts React (Auth, Order, Notification, Socket)
 - **Storage** : AsyncStorage
-- **Push** : Hybride — `@react-native-firebase/messaging` (dev/prod build) + `expo-notifications` (Expo Go)
+- **Push** : `expo-notifications` seul (jeton natif FCM / APNs, jeton Expo en Expo Go)
 - **Socket** : socket.io-client
 - **HTTP** : axios (`Config.apiUrl`)
 - **UI** : composants custom + Ionicons

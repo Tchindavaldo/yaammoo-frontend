@@ -18,7 +18,7 @@ chat livreur <-> client) : au tap sur « envoyer », la bulle apparaît et monte
    le premier.
 3. Réponse du serveur : la bulle devient le message enregistré **sur place** (même
    clé React `messageKey`, donc ni clignotement ni saut).
-4. Écho socket du même message : reconnu (`clientId`, sinon le texte d'un message
+4. Écho socket du même message : reconnu (`localId`, sinon le texte d'un message
    en cours d'envoi), jamais affiché en double, même s'il arrive avant la réponse.
 5. Échec : la bulle reste, « Non envoyé. Touchez pour réessayer. » ; un tap
    renvoie le message, qui repasse en dernier. Chat déjà fermé : toast.
@@ -37,10 +37,11 @@ la file ne reste donc pas bloquée.
 
 - `src/services/chat/outgoingMessages.ts` : fonctions pures partagées
   (`newLocalId`, `messageKey`, `receiveMessage`, `confirmMessage`, `failMessage`,
-  `resendMessage`). Seule partie commune : chaque chat garde ses composants et
+  `resendMessage`, `mergeMessages`). Seule partie commune : chaque chat garde ses composants et
   son hook (R16).
 - Utilisé par `useSupportConversation` ([support.md](./support.md)) et
-  `useMerchantSupportConversation` ([support-merchant.md](./support-merchant.md)).
+  `useMerchantSupportConversation` ([support-merchant.md](./support-merchant.md)) et le
+  store du chat livreur ↔ client ([chat-livreur-client.md](./chat-livreur-client.md)).
 
 ## Dans la liste
 

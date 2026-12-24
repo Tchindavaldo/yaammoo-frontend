@@ -52,6 +52,7 @@ app/
 │
 ├── account/                 # Pages entieres de Settings (hors Boutique), sans navbar : wallet, support,
 │                            #   driver-apply, driver-orders, driver-applications (ShopPageFrame + router.back)
+├── chat/[orderId].tsx       # Discussion livreur <-> client (page entiere, architecture/chat-livreur-client.md)
 ├── (tabs)/                  # Tabs authentifiées
 │   ├── _layout.tsx
 │   ├── index.tsx            # Home (liste restaurants, feed)
@@ -117,6 +118,14 @@ src/features/
 │   ├── services/supportService.ts       # HTTP /support
 │   ├── data/support.constants.ts        # Topics, statuts, helpers de nom
 │   └── types/support.types.ts           # Détail : architecture/support.md
+│
+├── chat/                                # Chat LIVREUR <-> CLIENT (texte + notes vocales)
+│   ├── context/ChatContext.tsx          # Socket chatMessage, non lus par couple (useChatUnread)
+│   ├── services/                        # chatService (HTTP /chat) · conversationStore (messages + file d'envoi) ·
+│   │                                    #   openChat (discussion a l'ecran) · chatNotifications (push touchee)
+│   ├── hooks/                           # useConversation · useChatRecorder · useChatPlayer · useKeyboardOverlap
+│   └── components/                      # ChatScreen, liste, bulles, notes vocales, composer
+│                                        #   Détail : architecture/chat-livreur-client.md
 │
 ├── orders/
 │   ├── context/OrderContext.tsx         # orders[] + buyOrders + fetchOrders + updateLocalOrder
@@ -278,6 +287,7 @@ src/
     ├── socketHandlers/         # Handlers sortis de useSocketEvents (R4) : catalogEvents (menus, boutiques),
     │                           #   bonusWalletEvents (transactions, bonus, wallet), logEvent
     ├── socketTelemetry.ts      # Transitions socket → Sentry (voir socket-events-client.md)
+    ├── openPage.ts             # Page demandee de l'exterieur (push touchee) : attend les onglets si l'app etait fermee
     ├── network.ts              # Connectivité réelle (NetInfo) — lue par setupHttp. Web : sonde en no-cors (Cloudflare sans CORS → faux « hors ligne »). Retour réseau → `useRefetchOnReconnect` (src/hooks) recharge commandes, notifications, marchand, livreur, wallets avec loader ; la home recharge si erreur ou liste vide
     ├── audio/useVoiceNote.ts   # Notes vocales sur expo-audio : useVoiceNoteRecorder / useVoiceNotePlayer
     ├── audio/uploadVoiceNote.ts # Envoi de la note vocale (/image/upload, folder=voiceNotes) -> URL publique mise dans delivery.voiceNoteUri

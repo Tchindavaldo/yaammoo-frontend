@@ -8,9 +8,10 @@ Gestion des notifications côté client : récupération, affichage, push (FCM/E
 
 ## Tokens — détection hybride
 
-Le hook **`useNotificationSetup.ts`** tente d'abord un `import('@react-native-firebase/messaging')` dynamique :
-- Si disponible (dev build / production) → token **FCM natif** via `messaging().getToken()`.
-- Sinon fallback (Expo Go) → `Notifications.getExpoPushTokenAsync({ projectId })` → token `ExponentPushToken[...]`.
+Le hook **`useNotificationSetup.ts`** n'utilise que `expo-notifications`
+(`@react-native-firebase/messaging` n'est pas installé) :
+- Dev build / production → jeton natif via `getDevicePushTokenAsync()` (FCM sur Android, APNs sur iOS).
+- Expo Go → `Notifications.getExpoPushTokenAsync({ projectId })` → token `ExponentPushToken[...]`.
 
 Le backend identifie le format en tête du dispatcher. Le même code frontend fonctionne dans les deux environnements.
 
@@ -109,15 +110,16 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 
 **Foreground (app ouverte)**
 - `addNotificationReceivedListener` : ne déclenche plus de refresh auto (la mise à jour de la liste passe par le socket `newNotification` → `addFromSocket`).
-- **FCM natif foreground** : `messaging().onMessage()` intercepte les pushs FCM reçus app ouverte et déclenche `Notifications.scheduleNotificationAsync(...)` pour afficher une notif locale (canal `high_priority_channel` sur Android). **Pas de refresh non plus** — le socket s'en charge.
-  - **Why:** en dev build / prod natif, FCM ne montre PAS de bannière OS quand l'app est au foreground (comportement standard Android/iOS). Sans ce relais, l'utilisateur ne voit rien alors qu'Expo Go affichait via son handler.
-  - Listener nettoyé dans le cleanup du `useEffect`.
+- Message d'une discussion déjà à l'écran (support, livreur ↔ client) : ni son ni bandeau (`inOpenChat`).
 
 **Response (tap sur la notif)**
 - `addNotificationResponseReceivedListener` → TOUJOURS la page Notifications, qui
   ouvre le mini sheet de récap (`NotificationDetailSheet`) de cette push
   (`services/pendingPushTap.ts`). Son bouton mène ensuite à la page concernée
   (`getNotificationRoute`), comme depuis la liste.
+- **Exception, message du chat livreur ↔ client** (`type: chat_message`) : le tap ouvre
+  directement la discussion ([chat-livreur-client.md](./chat-livreur-client.md)). Le même tap,
+  livré deux fois au lancement (écouteur puis dernière réponse), n'ouvre qu'une page.
 - Commande client : `orderId` est ajouté à la route (`/(tabs)/orders?section=…&orderId=…`) ;
   `CartStatusPanel` (hook `useFocusOrderFromNotification`) ouvre la fiche de CETTE
   commande sur son statut réel.
@@ -128,6 +130,8 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 
 **Initial (app killed → ouverte via notif)**
 - `getLastNotificationResponseAsync()` au setup → même chemin que le tap (page Notifications + sheet).
+- Page hors des onglets (discussion) : `src/services/openPage.ts` la garde jusqu'à ce que les
+  onglets soient montés (`onPagesReady`, `app/(tabs)/_layout.tsx`), elle s'ouvre par-dessus le home.
 
 ---
 
@@ -149,6 +153,7 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 | `order_cancel_by_merchant` | `/(tabs)/notifications` | User — annulation marchand |
 | `bonus` | `/(tabs)/settings?section=bonus` | User — bonus éligible (ouvre UserBonusSheet) |
 | `boutique_broadcast` | `/search?q=<shopName>` | User — annonce d'une boutique (image, chip « Voir la boutique », page Recherche sur la boutique) — voir [merchant-broadcast.md](./merchant-broadcast.md) |
+| `chat_message` | `/chat/[orderId]` (ouvert au tap, jamais rangé dans la page) | Livreur et client — message de la discussion |
 | *(inconnu)* | `/(tabs)/notifications` | Fallback |
 
 > Toute notif portant `menuName` (plat) ouvre `/search?q=<plat>` en priorite ;
@@ -429,7 +434,8 @@ une OTA ne les ajoute pas.
 - **iOS (Xcode Cloud)** : le projet `ios/` est versionné et Xcode Cloud ne relance pas `expo prebuild`. Les `.wav` sont donc copiés à la main dans `ios/yaammoo/Supporting/` et déclarés dans `project.pbxproj` (ressources de la cible `yaammoo`). Nouveau son = l'ajouter aussi là, sinon iOS joue le son par défaut.
 - **Écran de discussion** : `yaammoo_chat.wav` joué par
   `src/services/audio/chatSound.ts` (`expo-audio`) à l'arrivée d'un message de
-  l'autre partie (`useSupportConversation`, `useMerchantSupportConversation`).
+  l'autre partie (`useSupportConversation`, `useMerchantSupportConversation`,
+  `conversationStore` du chat livreur ↔ client).
 
 ## Premier plan : bandeau dans l'app, jamais de notification systeme (20/12/2026)
 

@@ -1,6 +1,12 @@
 import CallKit
 import Foundation
 
+/** Ce qu'un module (un JavaScript charge) veut savoir. */
+struct CallListener {
+  let onState: (CallSnapshot) -> Void
+  let onToken: (String) -> Void
+}
+
 /**
  Les appels de ce telephone : un seul a la fois. Vit autant que l'app, sans dependre du
  JavaScript : une push VoIP peut arriver avant lui. Tout se passe sur le fil principal,
@@ -19,7 +25,7 @@ final class CallManager: CallSystemEvents {
   private var handled: [String] = []
   private let closing = CallTimer()
 
-  private var listeners: [ObjectIdentifier: (CallSnapshot) -> Void] = [:]
+  private var listeners: [UUID: CallListener] = [:]
   private lazy var window = CallWindow(self)
 
   private let lock = NSLock()
@@ -32,6 +38,9 @@ final class CallManager: CallSystemEvents {
       guard let self else { return done() }
       self.receive(payload, done)
     }
+    push.onToken = { [weak self] token in
+      self?.listeners.values.forEach { $0.onToken(token) }
+    }
     push.start()
   }
 
@@ -42,13 +51,13 @@ final class CallManager: CallSystemEvents {
     return published
   }
 
-  func listen(_ owner: AnyObject, _ listener: @escaping (CallSnapshot) -> Void) {
-    listeners[ObjectIdentifier(owner)] = listener
-  }
+  /** Un appel, ici ou avec l'operateur, occupe ce telephone. */
+  var isBusy: Bool { current.isActive || system.isBusy }
 
-  func forget(_ owner: AnyObject) {
-    listeners[ObjectIdentifier(owner)] = nil
-  }
+  /** Un rechargement du JavaScript cree le nouveau module avant d'oublier l'ancien. */
+  func listen(_ id: UUID, _ listener: CallListener) { listeners[id] = listener }
+
+  func forget(_ id: UUID) { listeners[id] = nil }
 
   // MARK: - Demandes de l'app
 
@@ -62,7 +71,7 @@ final class CallManager: CallSystemEvents {
 
   func startOutgoing(_ call: CallCredentials) -> Bool {
     guard call.isCaller, !snapshot.isActive, CallMicrophone.isGranted else { return false }
-    open(call).startOutgoing()
+    newSession(call).startOutgoing()
     window.show()
     return true
   }
@@ -122,7 +131,7 @@ final class CallManager: CallSystemEvents {
       CallApi(call, config).end(CallEnd.busy) {}
       return refuse(call.uuid, name, done)
     }
-    open(call).startIncoming(done)
+    newSession(call).startIncoming(done)
   }
 
   /** Appel qui ne sonnera pas ici : declare a iOS, puis retire aussitot. */
@@ -133,7 +142,7 @@ final class CallManager: CallSystemEvents {
     }
   }
 
-  private func open(_ call: CallCredentials) -> CallSession {
+  private func newSession(_ call: CallCredentials) -> CallSession {
     closing.cancel()
     remember(call)
     let session = CallSession(call, config, system)
@@ -161,7 +170,7 @@ final class CallManager: CallSystemEvents {
       closing.start(after: 1.8) { [weak self] in self?.close() }
     }
     window.refresh()
-    listeners.values.forEach { $0(snapshot) }
+    listeners.values.forEach { $0.onState(snapshot) }
   }
 
   // MARK: - CallSystemEvents

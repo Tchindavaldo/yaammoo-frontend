@@ -16,7 +16,7 @@ final class CallSession: CallEngineEvents {
   private let api: CallApi
   private let audio = CallAudio()
   private let ringback = CallRingback()
-  private lazy var engine = CallEngine(call, self)
+  private lazy var engine = CallEngine(self.call, self)
 
   /** Duree permise : la sonnerie, puis la conversation. */
   private let limit = CallTimer()
@@ -330,7 +330,8 @@ final class CallSession: CallEngineEvents {
     sound.start(after: seconds) { [weak self] in
       guard let self, self.ready, !self.audible else { return }
       self.audio.activate()
-      self.soundChanged(open: true)
+      self.audible = true
+      self.refreshSound()
     }
   }
 

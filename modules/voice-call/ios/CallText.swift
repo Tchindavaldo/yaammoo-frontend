@@ -41,7 +41,7 @@ enum CallText {
   }
 
   private static func ended(_ snapshot: CallSnapshot, _ config: CallConfig) -> String {
-    switch snapshot.endReason {
+    switch snapshot.endReason ?? CallEnd.hangup {
     case CallEnd.declined: return config.label(.declined)
     case CallEnd.busy: return config.label(.busy)
     case CallEnd.noAnswer: return config.label(.noAnswer)

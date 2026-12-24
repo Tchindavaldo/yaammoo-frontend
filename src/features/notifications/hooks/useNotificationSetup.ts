@@ -61,6 +61,10 @@ const openFromPush = (data: any) => {
     audience: data.audience === "merchant" ? "merchant" : data.audience === "client" ? "client" : undefined,
     route: data.route,
     orderId: data.orderId || undefined,
+    // Annonce d'une boutique : sans son id, la fiche n'a pas de bouton « Voir la boutique ».
+    shopId: data.shopId || undefined,
+    shopName: data.shopName || undefined,
+    imageUrl: data.imageUrl || undefined,
     isRead: true,
     createdAt: new Date().toISOString(),
   });

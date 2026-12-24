@@ -52,8 +52,9 @@ export const NotificationDetailSheet: React.FC<Props> = ({ visible, notification
   const title = notification.title || notification.titre || 'Notification';
   const message = notification.body || notification.message || '';
   const hasOrderAction = !!(notification.orderId || ['order_new','order_status','order_cancel_by_user','order_cancel_by_merchant','order_rank_top','order_delivering'].includes(notification.type || ''));
-  // Annonce de boutique : le chip ouvre la boutique (recherche du home).
-  const hasShopAction = notification.type === 'boutique_broadcast' && !!notification.shopName;
+  // Annonce de boutique : le chip ouvre la page Recherche sur cette boutique.
+  const hasShopAction =
+    notification.type === 'boutique_broadcast' && !!(notification.shopId || notification.shopName);
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>

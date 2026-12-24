@@ -4,8 +4,8 @@ import { DS } from "@/src/theme/ds";
 
 /**
  * Barre d'onglets du détail client (`OrderBottomSheet`). Sortie du sheet (R4),
- * même rendu. Défile horizontalement si les onglets visibles dépassent la
- * largeur (jusqu'à 6 avec « Contact » et « Suivi » sur une ligne multi-commandes).
+ * même rendu. Police et écarts serrés pour que 5 onglets (Livraison à Livreur)
+ * tiennent dans 360 pt ; au-delà, la barre défile (jusqu'à 6 avec « Contact » et « Suivi » sur une ligne multi-commandes).
  */
 
 export type OrderSheetTab =
@@ -57,12 +57,9 @@ const styles = StyleSheet.create({
   tabBarContent: {
     flexDirection: "row",
     paddingHorizontal: 20,
+    gap: 14,
   },
   tab: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginRight: 24,
     paddingVertical: 12,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
@@ -71,14 +68,18 @@ const styles = StyleSheet.create({
     borderBottomColor: DS.ink,
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     color: DS.faint,
   },
   tabTextActive: {
     color: DS.ink,
   },
+  // Hors du flux : le point n'élargit pas l'onglet.
   dot: {
+    position: "absolute",
+    top: 10,
+    right: -9,
     width: 7,
     height: 7,
     borderRadius: 4,

@@ -66,6 +66,13 @@ function SearchContent() {
       takePendingShopLink();
     }
   }, [shopIdParam]);
+  // Notification (plat, boutique) touchee pendant que la page est deja ouverte.
+  useEffect(() => {
+    if (!q) return;
+    setShopId(null);
+    setQuery(String(q));
+    setCategory(0);
+  }, [q]);
   const { results, loading, error, loadMore, shopName } = useShopSearch(query, category, shopId);
   const hideSplash = useHideSplash(); // ouverture par QR a froid : le home n'a pas leve le splash
   const checkout = useHomeCheckout();

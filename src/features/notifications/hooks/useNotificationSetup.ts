@@ -7,6 +7,7 @@ import { showToast } from "@/src/services/globalToast";
 import { isSupportChatOpen } from "../../support/services/openSupportThread";
 import { isChatPush, openChatFromPush } from "../../chat/services/chatNotifications";
 import { isChatOpen } from "../../chat/services/openChat";
+import { isMissedCallPush, openCallFromPush } from "../../calls/services/callPage";
 import { useAuth } from "../../auth/context/AuthContext";
 import axios from "axios";
 import { Config } from "@/src/api/config";
@@ -74,10 +75,15 @@ const onPushTapped = (
 ) => {
   const { identifier, content } = response.notification.request;
   const data = content.data as any;
+  // Push d'un AUTRE compte : rien à ouvrir (compte pas encore connu au lancement : la page vérifie).
+  const me = auth.currentUser?.uid;
+  const mine = !data?.userId || !me || data.userId === me;
   if (isChatPush(data)) {
-    // Push d'un AUTRE compte : rien à ouvrir (compte pas encore connu au lancement : la page vérifie).
-    const me = auth.currentUser?.uid;
-    if (!data.userId || !me || data.userId === me) openChatFromPush(data, identifier);
+    if (mine) openChatFromPush(data, identifier);
+    return;
+  }
+  if (isMissedCallPush(data)) {
+    if (mine) openCallFromPush(data, identifier);
     return;
   }
   openFromPush(router, { title: content.title, body: content.body, ...data });

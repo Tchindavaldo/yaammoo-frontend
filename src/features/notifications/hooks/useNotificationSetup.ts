@@ -7,8 +7,6 @@ import { showToast } from "@/src/services/globalToast";
 import { isSupportChatOpen } from "../../support/services/openSupportThread";
 import { isChatPush, openChatFromPush } from "../../chat/services/chatNotifications";
 import { isChatOpen } from "../../chat/services/openChat";
-import { isMissedCallPush } from "../../calls/services/callPage";
-import { openOrderContact } from "../../calls/services/openOrderContact";
 import { useAuth } from "../../auth/context/AuthContext";
 import axios from "axios";
 import { Config } from "@/src/api/config";
@@ -98,11 +96,6 @@ const onPushTapped = async (response: Notifications.NotificationResponse) => {
   const mine = !data.userId || !me || data.userId === me;
   if (isChatPush(data)) {
     if (mine) openChatFromPush(data);
-    return;
-  }
-  // Appel manqué : la fiche de la commande, onglet « Contact ». Rappeler est le but du tap.
-  if (isMissedCallPush(data)) {
-    if (mine) openOrderContact(data.orderId);
     return;
   }
   openFromPush({ title: request.content.title, body: request.content.body, ...data });

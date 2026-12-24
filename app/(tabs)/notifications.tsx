@@ -15,7 +15,8 @@ import { useAuthGate } from "@/src/features/auth/context/AuthGateContext";
 import { GuestGate } from "@/src/features/auth/components/GuestGate";
 import { Theme } from "@/src/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, type Href } from "expo-router";
+import { useWorkOrderPage } from "@/src/features/staff/hooks/useWorkOrderPage";
+import { useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
 import { isMissedCallPush } from "@/src/features/calls/services/callPage";
 import { openOrderContact } from "@/src/features/calls/services/openOrderContact";
@@ -59,6 +60,7 @@ export default function NotificationsScreen() {
   // Mode marchand : notifications marchand seules. Mode client : toutes (une
   // notification marchand ouverte depuis le mode client bascule en marchand).
   const { isMerchantMode, isWorkMode, setMerchantMode } = useMerchantMode();
+  const { workRoute } = useWorkOrderPage();
   const notifications = useMemo(
     () => (isMerchantMode ? allNotifications.filter(isMerchantNotification) : allNotifications),
     [allNotifications, isMerchantMode],
@@ -102,18 +104,19 @@ export default function NotificationsScreen() {
       openChatPage(notif);
       return;
     }
-    // Appel manqué : la fiche de la commande, onglet « Contact », prête à rappeler.
-    if (isMissedCallPush(notif)) {
-      openOrderContact(notif.orderId);
-      return;
-    }
     setSelectedNotif(notif);
     setDetailVisible(true);
   };
 
   const handleNotifAction = (notif: Notification) => {
-    if (isMerchantNotification(notif)) setMerchantMode(true);
-    openPage(getNotificationRoute(notif) as Href);
+    // Appel manqué : la fiche de la commande, onglet « Contact », prête à rappeler.
+    if (isMissedCallPush(notif)) {
+      openOrderContact(notif.orderId);
+      return;
+    }
+    // Deja en mode boutique : ne pas quitter le poste ouvert.
+    if (isMerchantNotification(notif) && !isMerchantMode) setMerchantMode(true);
+    openPage(workRoute(getNotificationRoute(notif), notif.orderId));
   };
 
   const markAllAsRead = () => {

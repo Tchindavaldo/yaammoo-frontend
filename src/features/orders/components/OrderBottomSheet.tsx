@@ -1,6 +1,10 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
+import { canWriteAbout } from "@/src/features/calls/utils/orderContact";
+import { useChatUnread } from "@/src/features/chat/context/ChatContext";
+import { useSheetToClose } from "@/src/services/openSheets";
 import { Commande, FastFood } from "@/src/types";
+import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -20,6 +24,7 @@ import { MontantTab } from "../../merchant/components/MerchantOrderMontantTab";
 import { buildOrderItems } from "../utils/buildOrderItems";
 import { DriverInfoTab } from "./DriverInfoTab";
 import { OrderCommandesTab } from "./OrderCommandesTab";
+import { OrderContactTab } from "./OrderContactTab";
 import { OrderLivraisonTab } from "./OrderLivraisonTab";
 import { OrderSheetHeader } from "./OrderSheetHeader";
 import { OrderSheetTab, OrderSheetTabBar } from "./OrderSheetTabBar";
@@ -33,7 +38,7 @@ export type { OrderItem } from "../utils/buildOrderItems";
 /**
  * Détail d'une commande côté CLIENT. Assemble l'en-tête (`OrderSheetHeader`),
  * la barre d'onglets (`OrderSheetTabBar`) et un onglet parmi Livraison,
- * Commandes, Montant, Suivi, Livreur, Noter. Voir orders-client.md.
+ * Contact, Commandes, Montant, Suivi, Livreur, Noter. Voir orders-client.md.
  */
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
@@ -45,6 +50,8 @@ type Props = {
   onClose: () => void;
   boutique?: FastFood | null;
   allOrders?: Commande[];
+  /** Onglet à l'ouverture (« Contact » depuis un appel manqué ou un lien). */
+  initialTab?: OrderSheetTab;
 };
 
 export const OrderBottomSheet: React.FC<Props> = ({
@@ -53,6 +60,7 @@ export const OrderBottomSheet: React.FC<Props> = ({
   onClose,
   boutique,
   allOrders,
+  initialTab = "livraison",
 }) => {
   const i18nLang = useLanguage();
   const insets = useSafeAreaInsets();
@@ -79,17 +87,38 @@ export const OrderBottomSheet: React.FC<Props> = ({
   // Onglet Montant : récap du groupe, seulement si la ligne porte ≥ 2 commandes.
   const showMontantTab = !!allOrders && allOrders.length > 1;
 
+  // Tab « Contact » : un livreur est désigné et la commande est en route.
+  const unread = useChatUnread().unreadOf({
+    driverId: selectedOrder?.driverId,
+    clientId: selectedOrder?.userId,
+  });
+  const hasUnread = unread > 0;
+  const showContactTab = !!selectedOrder && (canWriteAbout(selectedOrder) || hasUnread);
+
+  const router = useRouter();
+  /** Page à ouvrir une fois la sheet redescendue : poussée avant, elle s'ouvrirait dessous. */
+  const afterClose = useRef<(() => void) | null>(null);
+
   const tabs = useMemo(
     () =>
       [
         { key: "livraison" as const, label: tr("Livraison"), show: true },
+        { key: "contact" as const, label: tr("Contact"), show: showContactTab, dot: hasUnread },
         { key: "commandes" as const, label: tr("Commandes"), show: true },
         { key: "montant" as const, label: tr("Montant"), show: showMontantTab },
         { key: "suivi" as const, label: tr("Suivi"), show: showTrackingTab },
         { key: "livreur" as const, label: tr("Livreur"), show: showDriverTab },
         { key: "noter" as const, label: tr("Noter"), show: showRateTab },
       ].filter((t) => t.show),
-    [showMontantTab, showTrackingTab, showDriverTab, showRateTab, i18nLang],
+    [
+      showContactTab,
+      hasUnread,
+      showMontantTab,
+      showTrackingTab,
+      showDriverTab,
+      showRateTab,
+      i18nLang,
+    ],
   );
 
   // Livraison offerte (bonus/campagne couvert par le fastfood) ou mutualisée sur
@@ -108,31 +137,40 @@ export const OrderBottomSheet: React.FC<Props> = ({
 
   const items = useMemo(() => buildOrderItems(selectedOrder), [selectedOrder, i18nLang]);
 
+  // ⚠️ L'ouverture se joue UNE fois : `order` est un nouvel objet à chaque rafraîchissement des
+  // commandes, en dépendre faisait redescendre et remonter la fiche en boucle.
+  const opened = isVisible && !!order;
   useEffect(() => {
-    if (isVisible && order) {
-      // Animation Open — départ hors écran, pour la même raison qu'à la
-      // fermeture : le contenu peut dépasser la hauteur du sheet.
+    if (!opened) return;
+    setTab(initialTab);
+    setSelectedOrderIdx(0);
+    afterClose.current = null;
+
+    Animated.parallel([
+      Animated.spring(translateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        damping: 25,
+        stiffness: 180,
+        mass: 0.8,
+      }),
+      Animated.timing(overlayOpacity, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    // Fermée sans animation (groupe vide, page ouverte par une notification) : la prochaine
+    // ouverture repart quand même hors écran. SCREEN_HEIGHT : le contenu peut dépasser le sheet.
+    return () => {
       translateY.setValue(SCREEN_HEIGHT);
       overlayOpacity.setValue(0);
-      setTab("livraison");
-      setSelectedOrderIdx(0);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened]);
 
-      Animated.parallel([
-        Animated.spring(translateY, {
-          toValue: 0,
-          useNativeDriver: true,
-          damping: 25,
-          stiffness: 180,
-          mass: 0.8,
-        }),
-        Animated.timing(overlayOpacity, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [isVisible, order]);
+  // Notification ou lien touché : sa page s'ouvrirait SOUS la sheet, qui se ferme.
+  useSheetToClose(opened, onClose);
 
   // Onglet devenu invisible (autre commande, statut changé) : retour à Livraison.
   useEffect(() => {
@@ -162,8 +200,19 @@ export const OrderBottomSheet: React.FC<Props> = ({
         useNativeDriver: true,
       }),
     ]).start(({ finished }) => {
-      if (finished) onClose();
+      if (!finished) return;
+      onClose();
+      afterClose.current?.();
+      afterClose.current = null;
     });
+  };
+
+  const openChat = (name: string) => {
+    if (!selectedOrder) return;
+    const { id: orderId, driverId = "", userId: clientId } = selectedOrder;
+    afterClose.current = () =>
+      router.push({ pathname: "/chat/[orderId]", params: { orderId, driverId, clientId, name } });
+    handleDismiss();
   };
 
   const panResponder = useRef(
@@ -220,6 +269,22 @@ export const OrderBottomSheet: React.FC<Props> = ({
           showsVerticalScrollIndicator={false}
         >
           <DriverInfoTab order={selectedOrder!} allowRating shopLogo={boutique?.logo} />
+        </ScrollView>
+      );
+    }
+    if (tab === "contact" && showContactTab) {
+      return (
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={{ paddingBottom: 0 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <OrderContactTab
+            key={selectedOrder!.id}
+            order={selectedOrder!}
+            unread={unread}
+            onMessage={openChat}
+          />
         </ScrollView>
       );
     }

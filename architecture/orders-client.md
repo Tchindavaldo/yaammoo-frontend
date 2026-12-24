@@ -51,6 +51,7 @@ yaammoo/src/features/orders/
     ├── OrderSheetTabBar.tsx   # Barre d'onglets (défile si trop d'onglets)
     ├── OrderLivraisonTab.tsx  # Tab « Livraison » (+ bouton d'annulation en bas)
     ├── OrderCancelButton.tsx  # « Annuler la commande » (pending) : devis GET /order/cancel-quote, puis PUT /order cancelByUser ; boutique WhatsApp : demande au marchand (cancelRequest) ; bouton colle sous le contenu ; la confirmation (`OrderCancelConfirm`, design StaffConfirmDialog, état dans `hooks/useOrderCancel`) remplace TOUT le contenu de l onglet Livraison
+    ├── OrderContactTab.tsx    # Tab « Contact » : appeler le livreur, lui écrire
     ├── OrderCommandesTab.tsx  # Tab « Commandes »
     ├── OrderTrackingTab.tsx   # Tab « Suivi » (carte + arrivée estimée + distance)
     └── OrderTrackingMap(.native).tsx # Carte du suivi : copie R16 de MapComponent (natif), cadre simple (web)
@@ -398,13 +399,24 @@ la commande si le backend n'en renvoie pas).
 
 **Chemin** : `yaammoo/src/features/orders/components/OrderBottomSheet.tsx`
 
-Bottom sheet détail d'une commande client. Tabs : Livraison — Commandes —
-Montant — **Suivi** — Livreur — Noter (selon la commande).
+Bottom sheet détail d'une commande client. Tabs : Livraison — **Contact** —
+Commandes — Montant — **Suivi** — Livreur — Noter (selon la commande).
 
 Le fichier n'est plus qu'un assemblage (animations, choix de l'onglet) : en-tête
 `OrderSheetHeader`, barre `OrderSheetTabBar`, onglets `OrderLivraisonTab` /
-`OrderCommandesTab` / `OrderTrackingTab` (découpage R4, rendu inchangé). Un
+`OrderContactTab` / `OrderCommandesTab` / `OrderTrackingTab` (découpage R4). Un
 onglet devenu invisible (autre commande, statut changé) ramène à Livraison.
+
+### Tab Contact (`OrderContactTab`)
+Visible si un livreur est désigné et la commande en route (`canWriteAbout` :
+`pending` → `delivering`), ou tant qu'un message du livreur n'est pas lu (point
+orange sur l'onglet). Jamais quand la boutique livre elle-même.
+- **Appeler** : par internet, pendant la course seulement, grisé avant
+  (« Disponible pendant la livraison »). Livreur injoignable : la ligne devient
+  « Appeler par téléphone ». Détail : [calls.md](./calls.md).
+- **Message** : texte ou note vocale, nombre de non lus. La sheet se ferme avant
+  l'ouverture de la discussion ([chat-livreur-client.md](./chat-livreur-client.md)).
+- Côté livreur, copie R16 : `DriverContactTab` ([driver.md](./driver.md)).
 
 ### Tab Suivi (`OrderTrackingTab`)
 Visible si `status === delivering`. **Pas dans la tab Livreur** : `DriverInfoTab`
@@ -452,8 +464,8 @@ Visible si `status === delivering || status === delivered`.
   « LIVRÉ <orderId> <code> » (`GET /order/:orderId/delivery-code`), voir [driver.md](driver.md)
   Logo de la boutique au centre (`boutique.logo`, passé par `OrderBottomSheet` → `DriverInfoTab`
   → `DeliveryStateCard`), logo de l'app sinon ; correction d'erreur `H`.
-- Vue marchand / livreur (`allowRating={false}`, fiche `MerchantOrderBottomSheet`) : à la
-  place du QR, bouton « Scanner le QR du client » → `DeliveryQrScanner` (copie R16 de
+- Vue marchand / livreur (`allowRating={false}`, fiches `MerchantOrderBottomSheet` et
+  `DriverOrderBottomSheet`) : à la place du QR, bouton « Scanner le QR du client » → `DeliveryQrScanner` (copie R16 de
   `ShopQrScanner`) : il lit le lien `https://wa.me/…?text=LIVRÉ …` et ouvre WhatsApp avec le
   message prérempli, comme l'appareil photo. Aucune validation dans l'app : le serveur
   vérifie code et expéditeur à la réception.

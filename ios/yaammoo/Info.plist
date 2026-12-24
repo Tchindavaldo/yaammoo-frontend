@@ -82,7 +82,7 @@
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Yaammoo utilise votre position pour le suivi de vos livraisons et pour afficher les restaurants de votre ville et leurs offres.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Yaammoo utilise le micro pour vos notes vocales destinées aux livreurs.</string>
+    <string>Yaammoo utilise le micro pour vos appels pendant une livraison et pour vos notes vocales.</string>
     <key>NSMotionUsageDescription</key>
     <string>Allow $(PRODUCT_NAME) to detect your current motion activity</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
@@ -118,6 +118,8 @@
       <string>remote-notification</string>
       <string>location</string>
       <string>fetch</string>
+      <string>voip</string>
+      <string>audio</string>
     </array>
     <key>UILaunchStoryboardName</key>
     <string>SplashScreen</string>

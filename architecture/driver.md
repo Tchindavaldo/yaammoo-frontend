@@ -51,6 +51,8 @@ Côté marchand, le suivi reste complet dans l'onglet « Terminées » (3 sous-t
 src/features/driver/
 ├── context/DriverContext.tsx   # orders assignées, updateStatus, upsert socket
 ├── hooks/useDriver.ts
+├── hooks/useShopScanOnly.ts    # boutique relais (`relayShop`) ou WhatsApp (`whatsappOrders`) :
+│                                #   GET /fastFood/:id, cache de session → « Scanner » au lieu de « Terminer »
 ├── services/driverService.ts   # GET /order/driver/:driverId · PUT /order (+driverId)
 │                                #   getDriverInfo (GET /driver/:id, scope auto) · rateDriver (POST)
 └── components/
@@ -59,11 +61,42 @@ src/features/driver/
     │                            #   icône → DriverFilterSheet. PAS de stat-boxes.
     ├── DriverFilterSheet.tsx    # bottom sheet filtres : boutiques (nb en attente) + dates
     ├── DriverOrderPanel.tsx     # clone "Terminées" (groupes + sous-tabs, sans stat-boxes)
-    └── DriverOrderCard.tsx      # carte (Lancer / Terminer / badge "Livré" / détails)
+    ├── DriverOrderCard.tsx      # carte (Lancer / Terminer ou Scanner / badge "Livré" / détails)
+    ├── DriverOrderBottomSheet.tsx # fiche d'une commande (+ .styles.ts, .web.tsx) : voir « Fiche commande »
+    ├── DriverOrderSheetHeader.tsx · DriverOrderTabBar.tsx # en-tête (chips du groupe) · onglets (point orange)
+    ├── DriverContactTab.tsx     # onglet « Contact » : appeler le client, lui écrire
+    └── DriverCardQrScanner.tsx  # copie R16 de orders/DeliveryQrScanner : bouton « Scanner » de la carte
 app/(tabs)/driver.tsx           # route conservée mais HORS navbar (href: null permanent)
 ```
 
 Provider monté dans `app/_layout.tsx` sous `MerchantProvider`.
+
+**Scanner au lieu de Terminer** (décision du 22/12/2026) : pour une boutique
+relais ou WhatsApp, la livraison se valide seulement par le QR du client (le
+serveur refuse « livrée » sans QR). La carte montre alors « Scanner », qui ouvre
+`DriverCardQrScanner` (WhatsApp prérempli « LIVRÉ … », validé par le serveur).
+Les livreurs des boutiques de l'app gardent « Terminer ».
+
+## Fiche commande (`DriverOrderBottomSheet`)
+
+Ouverte par « détails » d'une carte. Copie dédiée (R16) de la fiche marchand, en **lecture
+seule** : ni validation, ni annulation, ni corbeille. Un groupe = une chip par commande dans
+l'en-tête.
+
+| Onglet | Visible |
+|---|---|
+| Livraison | toujours |
+| **Contact** | commande en route (`canWriteAbout`), ou message du client non lu (point orange) |
+| Commande | toujours |
+| Montant | 2 commandes ou plus dans le même groupe |
+| Livreur | `delivering` ou `delivered` (bouton de scan du QR) |
+
+**Contact** : « Appeler » (par internet, pendant la course seulement — [calls.md](./calls.md)) et
+« Message » (texte ou note vocale — [chat-livreur-client.md](./chat-livreur-client.md)). La fiche
+se ferme AVANT d'ouvrir la discussion, sinon la page s'ouvrirait dessous.
+
+Le livreur d'une boutique WhatsApp reçoit aussi un lien qui ouvre l'app sur la page d'appel
+([calls.md](./calls.md)).
 
 ## Socket
 
@@ -133,7 +166,8 @@ Le détail commande (bottom sheet) affiche une **tab « Livreur »** si la comma
 `driverId` ET `status ∈ {delivering, delivered}` :
 - **Client** (`OrderBottomSheet`) : infos + **notation** du livreur, plus une tab
   **« Noter »** (plat) si `status === delivered`.
-- **Marchand** (`MerchantOrderBottomSheet`) : infos livreur en **lecture seule**.
+- **Marchand** (`MerchantOrderBottomSheet`) et **livreur** (`DriverOrderBottomSheet`) : infos
+  livreur en **lecture seule**.
 
 Composants partagés dans `src/features/orders/components/` : `DriverInfoTab` (prop
 `order` + `allowRating`), `RateMenuTab` (notation plat).

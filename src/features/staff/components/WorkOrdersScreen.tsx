@@ -2,14 +2,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
 import { TabHeader } from "@/src/components/molecules/TabHeader";
 import { BlurScope, BlurTarget } from "@/src/components/BlurTarget";
+import { showUnread } from "@/src/features/chat/services/unreadWatch";
 import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeContext";
 import { useMerchant } from "@/src/features/merchant/hooks/useMerchant";
 import { WorkOrderPanel } from "./work-orders/WorkOrderPanel";
 import { useDriver } from "@/src/features/driver/hooks/useDriver";
-import { DriverOrderPanel, type DateOption } from "@/src/features/driver/components/DriverOrderPanel";
+import { DriverStagePanel } from "./work-orders/DriverStagePanel";
+import type { DateOption } from "@/src/features/driver/components/DriverOrderPanel";
 import { DriverFilterSheet } from "@/src/features/driver/components/DriverFilterSheet";
+import { DriverOrderFocus } from "@/src/features/driver/components/DriverOrderFocus";
 import { showToast } from "@/src/services/globalToast";
 import { t, useLanguage } from "@/src/i18n";
 import { DS } from "@/src/theme/ds";
@@ -107,6 +111,8 @@ function StaffStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps)
 
 function DriverStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps) {
   const { orders, loading, refresh, updateStatus } = useDriver();
+  // Livreur seulement : le personnel n'a pas de discussion avec les clients.
+  useFocusEffect(showUnread);
   // Mode livreur : une boutique a la fois (celle du header).
   const { driverShopId } = useMerchantMode();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -144,17 +150,23 @@ function DriverStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps
 
   return (
     <>
-      <DriverOrderPanel
+      <DriverStagePanel
         orders={stageOrders}
         loading={loading}
         onRefresh={refresh}
         onUpdateStatus={updateStatus}
         selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
         onDatesChange={setDateOptions}
         topOffset={topOffset}
         storeFilter={storeFilter}
         periodFilter={periodFilter}
+        emptyText={
+          stage === "progress"
+            ? t("Aucune livraison en cours")
+            : stage === "done"
+              ? t("Aucune livraison terminée")
+              : t("Aucune commande en attente")
+        }
       />
       <DriverFilterSheet
         visible={filterOpen}
@@ -171,6 +183,7 @@ function DriverStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps
         periodFilter={periodFilter}
         onSelectPeriod={setPeriodFilter}
       />
+      <DriverOrderFocus />
     </>
   );
 }

@@ -3,7 +3,7 @@ import { showToast } from "@/src/services/globalToast";
 import { AppBlurView as BlurView } from "@/src/components/AppBlurView";
 import { Loader } from "@/src/components/Loader";
 import { Ionicons } from "@expo/vector-icons";
-import { useVoiceNoteRecorder } from "@/src/services/audio/useVoiceNote";
+import { GroupedVoiceNoteButton } from "./GroupedVoiceNoteButton";
 import { requestForegroundLocation } from "@/src/features/location/services/locationPermission";
 import * as Location from "expo-location";
 import React from "react";
@@ -58,31 +58,6 @@ export const GroupedLocationOverlay: React.FC<GroupedLocationOverlayProps> = ({
 }) => {
   useLanguage();
   const insets = useSafeAreaInsets();
-  /**
-   * Enregistrement EN PLACE de la note vocale. Un appui demarre, le suivant
-   * arrete et remonte l'URI ; un appui long sur une note existante l'efface.
-   */
-  const recorder = useVoiceNoteRecorder();
-  const [recording, setRecording] = React.useState(false);
-
-  const toggleRecording = async () => {
-    if (recording) {
-      try {
-        onVoiceNoteChange?.(await recorder.stop());
-      } catch (err) {
-        console.error("Failed to stop recording", err);
-      } finally {
-        setRecording(false);
-      }
-      return;
-    }
-    try {
-      if (await recorder.start()) setRecording(true);
-    } catch (err) {
-      console.error("Failed to start recording", err);
-    }
-  };
-
   const [localAddress, setLocalAddress] = React.useState(address);
   const [localNote, setLocalNote] = React.useState(note);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -197,9 +172,9 @@ export const GroupedLocationOverlay: React.FC<GroupedLocationOverlayProps> = ({
       Keyboard.dismiss();
       return;
     }
-    // GPS OU adresse écrite : l'un des deux suffit.
-    if (!localAddress.trim() && !localNote.trim()) {
-      setValidationError(t("Envoyez votre GPS ou saisissez une adresse"));
+    // Description, OU position GPS avec note vocale.
+    if (!localNote.trim() && !(localAddress.trim() && hasVoiceNote)) {
+      setValidationError(t("Ajoutez une description, ou une adresse avec une note vocale"));
       return;
     }
     setValidationError(null);
@@ -325,31 +300,9 @@ export const GroupedLocationOverlay: React.FC<GroupedLocationOverlayProps> = ({
               <Text style={styles.gpsBtnText}>{t("Envoyer ma position GPS")}</Text>
             </TouchableOpacity>
 
-            {/* NOTE VOCALE, a gauche du bouton de validation : elle n'a plus
-                sa propre tuile a l'etape « Informations ». Bordure orange une
-                fois enregistree, comme les autres champs remplis. */}
+            {/* Note vocale (remplace la description), a gauche du bouton de validation. */}
             {onVoiceNoteChange && (
-              <TouchableOpacity
-                style={[
-                  styles.voiceBtn,
-                  (recording || hasVoiceNote) && styles.voiceBtnFilled,
-                  recording && styles.voiceBtnRecording,
-                ]}
-                onPress={toggleRecording}
-                /* Appui long : on efface la note deja enregistree. */
-                onLongPress={() => {
-                  if (!recording && hasVoiceNote) onVoiceNoteChange(null);
-                }}
-                accessibilityLabel={t("Enregistrer une note vocale")}
-              >
-                <Ionicons
-                  name={
-                    recording ? "stop" : hasVoiceNote ? "mic" : "mic-outline"
-                  }
-                  size={20}
-                  color={recording || hasVoiceNote ? "#fff" : DS.accent}
-                />
-              </TouchableOpacity>
+              <GroupedVoiceNoteButton onChange={onVoiceNoteChange} hasVoiceNote={hasVoiceNote} />
             )}
 
             <TouchableOpacity
@@ -446,12 +399,6 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     padding: 4,
   },
-  headerBadge: {
-    fontSize: 10,
-    fontWeight: "bold",
-    color: "#cbd5e1",
-    letterSpacing: 1,
-  },
   closeBtn: {
     width: 36,
     height: 36,
@@ -513,27 +460,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#334155",
   },
-  /**
-   * Note vocale : meme gabarit que le bouton de validation, cale juste a sa
-   * gauche (40 de large + 10 d'ecart). Contour orange au repos, plein une fois
-   * la note enregistree.
-   */
-  voiceBtn: {
-    position: "absolute",
-    bottom: 16,
-    right: 16 + 40 + 10,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: DS.accent,
-    backgroundColor: DS.accentAlpha(0.06),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  voiceBtnFilled: { backgroundColor: DS.accent },
-  /** Enregistrement en cours : rouge, comme un bouton d'arret. */
-  voiceBtnRecording: { backgroundColor: "#ef4444", borderColor: "#ef4444" },
   checkBtn: {
     position: "absolute",
     bottom: 16,

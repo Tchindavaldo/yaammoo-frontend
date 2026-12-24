@@ -7,7 +7,7 @@
 - **Singleton socket** : `src/services/socket.ts` — instancie `io(Config.apiUrl)` une seule fois au chargement du module (`socketService.getSocket()`).
 - **Handlers globaux** : `src/services/useSocketEvents.ts` — hook monté dans `_layout.tsx` qui abonne le client aux events et dispatch vers les contexts (OrderContext, NotificationContext, MerchantContext, MerchantWalletContext, WalletContext, FastFoodContext).
 - **Principe : injection directe du payload (pas de refetch).** Chaque event porte sa donnée complète (`data: order`, `menu`, `data: transaction`, `notification`, …). Le handler l'injecte dans le contexte via une méthode `upsert*FromSocket` / `remove*FromSocket` / `addFromSocket`. Aucun appel HTTP n'est déclenché par un event individuel.
-- **Room** : dès que `AuthContext.userData.uid` est dispo, le client `emit('join_user', uid)` → rejoint sa room `userId` (côté backend).
+- **Room** : dès que `AuthContext.userData.uid` est dispo, le client `emit('join_user', uid)` → rejoint sa room `userId` (côté backend). Il **prouve** ensuite son compte, une fois à l'accueil : voir « Compte prouvé ».
 - **Catch-up sur `connect` (seul refresh restant)** : à chaque (re)connexion, le handler émet `join_user` puis appelle `refreshNotifications(true)`, `refreshOrders(true)`, `refreshMerchant(false)`, `refreshDriver(false)`, `refreshBonuses(true)` et `refreshLoadedSilently()` en mode silencieux pour rattraper les events **fire-and-forget** manqués hors-ligne. Les events **fiabilisés** sont, eux, rejoués par le backend (replay + `__eventId` + ACK) — voir plus bas.
 
 > ⚠️ `refreshLoadedSilently` couvre le **catalogue public** (home, boutique, checkout).
@@ -109,6 +109,9 @@ Toutes les actions ci-dessous **injectent le payload directement** dans le conte
 | `globalMenuDeleted` | `{ fastFood, menuId }` | `FastFoodContext.removeMenuFromSocket(ffId, menuId)` |
 | `newFastfood` | `{ fastFood }` | `FastFoodContext.upsertFastFoodFromSocket(fastFood)` (normalisé) |
 | `support.message` | `{ threadId, thread, message }` | `useSupportThreads` / `useMerchantSupportThreads` (liste) + `use*SupportConversation` (fil ouvert, dédup par `id`) |
+| `chatMessage` | `{ data: { driverId, clientId, message, unread } }` | `ChatProvider` : store de la conversation (son de discussion si elle est à l'écran), non lus du couple ([chat-livreur-client.md](./chat-livreur-client.md)) |
+| `callIncoming` | `{ data: { callId, orderId } }` | `CallProvider`, Android seulement : relit `GET /call/incoming`, puis fait sonner. Reçu aussi dès que le compte est prouvé, si un appel sonne déjà. **Exception voulue à R27** : une clé d'appel ne passe jamais par un socket ([calls.md](./calls.md)) |
+| `callUpdated` | `{ data: état de l'appel }` | `CallProvider` → `VoiceCall.updateState` (décroché, refusé, terminé) : plus rapide que la prochaine relève du module natif, qui suffit sans lui |
 | `newTransaction` | `{ data: transaction }` | `WalletContext.upsertTransactionFromSocket(data)` (page transactions client) |
 | `bonus.stats_updated` | `{ data: { bonusStats } }` | `BonusContext.applyBonusStats(bonusStats)` — solde de TOUS les bonus (map par id) |
 | `bonus.claimed` | `{ data: {...} }` | `BonusContext.applyClaimPayload(data)` |
@@ -145,7 +148,7 @@ Toutes les actions ci-dessous **injectent le payload directement** dans le conte
 ### Events fiabilisés (replay) vs fire-and-forget
 
 - **Fiabilisés** (persistés + rejoués à la reconnexion, avec `__eventId` et `__replay: true`) : `wallet.credited`, `wallet.withdrawal`, `payment.settled`, `newFastFoodOrders`, `userOrderUpdated`, `fastFoodOrderUpdated`, `newFastFoodMenu`, `fastFoodMenuUpdated`, `fastFoodMenuDeleted`, `bonus.reward_credentials`, `bonus.redeemed`. Le dédoublonnage est géré par `withAck` (`src/services/socketAck.ts`).
-- **Fire-and-forget** (non rejoués) : `globalMenu*`, `*PeriodKey*`, `*ClientId*`, `ordersRankUpdated`, `driverLocationUpdated`. C'est pour eux que le refresh global au `connect` sert de filet de sécurité.
+- **Fire-and-forget** (non rejoués) : `globalMenu*`, `*PeriodKey*`, `*ClientId*`, `ordersRankUpdated`, `driverLocationUpdated`, `chatMessage`, `callIncoming`, `callUpdated` (chat et appels se rattrapent dès que le compte est prouvé). C'est pour eux que le refresh global au `connect` sert de filet de sécurité.
 
 ---
 
@@ -155,9 +158,27 @@ Toutes les actions ci-dessous **injectent le payload directement** dans le conte
 - Le marchand reçoit ses événements via la room dont l'id correspond à `fastfoods.userId` (même uid).
 - Les events globaux (ex: `globalMenuUpdated`) arrivent indépendamment de la room.
 
+### Compte prouvé (`prove_user`)
+
+`join_user` ne porte que l'identifiant du compte, que n'importe qui peut envoyer. Le serveur
+n'envoie donc `chatMessage`, `callIncoming` et `callUpdated` qu'à une connexion qui a présenté un
+jeton Firebase valide.
+
+- `src/services/useSocketAccount.ts` (monté dans `_layout.tsx`, juste **avant** `useSocketEvents`) :
+  preuve à l'accueil, à chaque reconnexion et au retour au premier plan. Changement de compte : la
+  connexion se ferme, le téléphone ne reçoit plus rien de l'ancien compte.
+- `src/services/socketProof.ts` : `prove_user { token }`, réponse `{ success }`. Refus (jeton alors
+  renouvelé) ou silence : nouvel essai après 5, 20 puis 60 s. `onSocketProven(cb)` : le direct est
+  rétabli, l'écran concerné relit ce qu'il a pu manquer.
+- `src/hooks/useOnlineAccount.ts` : compte connecté **une fois le splash levé et la session
+  confirmée par Firebase**, `null` avant. ⚠️ Sous le splash, rien ne part sur internet sauf la
+  vérification de version : tout travail de fond lié au compte attend ce hook.
+- Rien ne s'affiche, même si la preuve échoue : les autres events arrivent par `join_user`, tant que
+  le serveur l'accepte encore (anciennes versions de l'app).
+
 ## Reconnexion
 
-- Sur reconnexion, re-join automatique via le handler `connect` dans `useSocketEvents` (émet `join_user`).
+- Sur reconnexion, re-join automatique via le handler `connect` dans `useSocketEvents` (émet `join_user`), et nouvelle preuve du compte.
 - Catch-up silencieux (notifications, orders, merchant) pour les events fire-and-forget — voir section Infrastructure. Les events fiabilisés sont rejoués par le backend.
 - Tous les handlers restent montés via `useSocketEvents` (effet dépendant de `[userData, socket, isMarchand]`) pour éviter les abonnements orphelins.
 

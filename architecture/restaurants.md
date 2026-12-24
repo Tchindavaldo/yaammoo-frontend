@@ -35,6 +35,7 @@ src/features/restaurants/
 ├── utils/homeListConfig.ts         # Home : constantes mesurées (DRAW_DISTANCE, GHOST_COUNT, seuils…), BANNER_ITEM, CATEGORIES
 ├── utils/homeClientSettings.ts     # Home : taille de page + distance de préchargement venues du serveur (`clientSettings`), valeurs de secours, copie gardée
 ├── utils/normalizeFastFood.ts      # normalizeMenu / normalizeFastFood (payload backend → format UI), fonctions pures
+├── utils/quantityShortcuts.ts      # Raccourcis « x2 / x3 » (x4 tablette) du 1er plat quand la rangée a moins de plats que de cartes visibles ; ids `<menuId>__x<qté>`
 └── components/
     ├── home/                       # Morceaux de l'écran home : HomeHeader, HomeFullScreenStates (chargement / erreur), HomeLocationBanner (bandeau « Localisation désactivée »), homeScreenStyles
     ├── DesignRouter.tsx            # Aiguille vers Design7/4/5 (designCycle) + ShopRevealProvider
@@ -263,6 +264,20 @@ modules/home-list/android/
   une OTA seule ne l'embarque pas (repli FlashList).
 
 ---
+
+## Raccourcis de quantité et boutiques relais (liste native)
+
+- **Raccourcis x2 / x3** (`utils/quantityShortcuts.ts`, décision du 22/12/2026) :
+  une rangée qui a moins de plats que de cartes visibles (3 sur téléphone, 4
+  dès 600 px de large) est complétée par des cartes « Plat x2 », « Plat x3 »…
+  du PREMIER plat (prix affiché × quantité, indicatif). Id de carte
+  `<menuId>__x<qté>` ; `handleMenuPress` retrouve le plat et ajoute
+  `presetQuantity` au menu, que `useCheckout` applique à l'ouverture. Extras et
+  boissons restent comptés une fois. Pas de raccourci en grille catégorie ni
+  au-delà du stock connu du plat. Tout en JS : aucune build.
+- **Boutique relais** (`relayShop`) : l'alias est le nom de la boutique (posé
+  par le serveur) ; l'en-tête affiche « Ouvert · Restaurant partenaire · 1,2 km »
+  via le champ `distance` (texte JS).
 
 ## Pagination (objectif 500 boutiques)
 
@@ -934,7 +949,7 @@ liste du home n'est jamais touchée.
 
 **Scan QR boutique** : icône caméra à droite de l'input → `ShopQrScanner` (expo-camera, Modal plein écran) → `parseShopQr` extrait l'id de boutique (id seul, `yaammoo://shop/<id>` ou lien `.../shop/<id>`) → `useShopSearch(query, cat, shopId)` charge `GET /fastFood/all?ids=<id>` (une boutique + ses plats) et n'affiche que ses plats ; pastille de la boutique en haut de liste (tap = retire le filtre).
 
-**Lien profond QR (appareil photo)** : `app/+native-intent.tsx` réécrit `yaammoo://shop/<id>` en `/search?shopId=<id>` et mémorise l'id (`pendingShopLink`). Démarrage à froid connecté : la route protégée est perdue, `app/(tabs)/_layout.tsx` consomme l'id et pousse `/search` (400 ms, sauf si la recherche l'a déjà pris). App ouverte : `search.tsx` suit le param `shopId`. Le home ne lève pas le splash tant qu'un lien est en attente : la recherche (`onLayout`) le lève, donc pas de passage visible par le home. Icône scan du header du home (remplace le raccourci commandes) = `ShopQrScanner` direct, puis `/search?shopId=`. Retour de la recherche = `router.back()` (repli `replace("/")`).
+**Lien profond QR (appareil photo)** : `app/+native-intent.tsx` réécrit `yaammoo://shop/<id>` en `/search?shopId=<id>` et mémorise l'id (`pendingShopLink`). Exception : `…/shop/<id>?call=<commande>` (lien d'appel du livreur) ouvre la page d'appel, pas la recherche ([calls.md](./calls.md)). Démarrage à froid connecté : la route protégée est perdue, `app/(tabs)/_layout.tsx` consomme l'id et pousse `/search` (400 ms, sauf si la recherche l'a déjà pris). App ouverte : `search.tsx` suit le param `shopId`. Le home ne lève pas le splash tant qu'un lien est en attente : la recherche (`onLayout`) le lève, donc pas de passage visible par le home. Icône scan du header du home (remplace le raccourci commandes) = `ShopQrScanner` direct, puis `/search?shopId=`. Retour de la recherche = `router.back()` (repli `replace("/")`).
 
 ```
 src/features/search/

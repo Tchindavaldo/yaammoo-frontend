@@ -20,6 +20,13 @@ export const onSplashHidden = (cb: () => void) => {
   return () => splashListeners.delete(cb);
 };
 
+/** Splash leve sans `useHideSplash` (repli du lien QR, `app/(tabs)/_layout.tsx`) : les abonnes doivent le savoir aussi. */
+export const noteSplashHidden = () => {
+  splashHidden = true;
+  splashListeners.forEach((cb) => cb());
+  splashListeners.clear();
+};
+
 /**
  * Reouverture Android a chaud : l'activite est recreee mais le runtime JS
  * survit. Le module ne se re-execute pas → `preventAutoHideAsync` n'est pas

@@ -5,6 +5,7 @@
 // jusqu'au demontage (comme au login).
 import { Config } from "@/src/api/config";
 import { useAuth } from "@/src/features/auth/context/AuthContext";
+import { removeCallDevice } from "@/src/features/calls/services/callDevice";
 import { getDeviceId } from "@/src/features/notifications/services/deviceId";
 import { auth } from "@/src/services/firebase";
 import axios from "axios";
@@ -22,6 +23,8 @@ export function useLogout() {
       const idToken = await auth.currentUser?.getIdToken();
       if (idToken) {
         const deviceId = await getDeviceId();
+        // Ce telephone ne doit plus sonner pour ce compte. En parallele des push.
+        const callsOff = removeCallDevice().catch(() => {});
         await axios.post(
           `${Config.apiUrl}/user/push-token/remove`,
           { deviceId },
@@ -34,6 +37,7 @@ export function useLogout() {
           },
         );
         console.log("[Settings] push-token/remove OK pour ce device");
+        await callsOff;
       }
     } catch (e: any) {
       console.warn(

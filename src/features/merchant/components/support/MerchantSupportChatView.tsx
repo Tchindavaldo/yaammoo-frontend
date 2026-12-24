@@ -1,11 +1,19 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { Theme } from "@/src/theme";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { Toast } from "@/src/components/Toast";
 import { useMerchantKeyboardOffset } from "../../hooks/useMerchantKeyboardOffset";
 import { useMerchantSupportConversation } from "../../hooks/useMerchantSupportConversation";
 import type { MerchantSupportThread } from "../../types/merchantSupport.types";
+import { messageKey } from "@/src/services/chat/outgoingMessages";
 import { MerchantSupportBubble } from "./MerchantSupportBubble";
 import { MerchantSupportComposer } from "./MerchantSupportComposer";
 import { MerchantSupportMessagesSkeleton } from "./MerchantSupportMessagesSkeleton";
@@ -36,29 +44,41 @@ export const MerchantSupportChatView: React.FC<Props> = ({
   const [draft, setDraft] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  /** Faux au premier affichage du fil : on se place en bas sans défiler. */
+  const settled = useRef(false);
+  const listHeight = useRef(0);
   // Saisie posee sur la bande safe-area (reservee par ShopPageFrame), sans
   // marge en plus (R19).
   const paddingBottom = useMerchantKeyboardOffset(bottomInset);
 
-  const { messages, loading, sending, error, send: reply } =
+  const { messages, loading, error, send: reply, retry } =
     useMerchantSupportConversation({ userId, thread, onThreadUpdated });
 
   useEffect(() => {
     setDraft("");
   }, [thread]);
 
+  // Fil (re)chargé : on se replace en bas sans défiler toute la conversation.
+  useEffect(() => {
+    if (loading) settled.current = false;
+  }, [loading]);
+
+  // Échec du chargement : toast. Une réponse non partie se voit sur sa bulle.
   useEffect(() => {
     if (error) setToast(error);
   }, [error]);
 
-  const send = async () => {
-    const text = draft.trim();
-    if (!text || sending) return;
-    // Vidé d'emblée pour garder la saisie fluide ; restauré si l'envoi échoue.
-    setDraft("");
-    const ok = await reply(text);
-    if (!ok) setDraft(text);
-    else requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+  // Instantané : la bulle est affichée et la saisie vidée dans le même rendu,
+  // sans attendre le serveur (cf. `useMerchantSupportConversation`).
+  const send = () => {
+    if (reply(draft)) setDraft("");
+  };
+
+  // Le clavier s'ouvre : la liste rétrécit, les derniers messages restent en vue.
+  const onListLayout = (e: LayoutChangeEvent) => {
+    const { height } = e.nativeEvent.layout;
+    if (height < listHeight.current) scrollRef.current?.scrollToEnd({ animated: false });
+    listHeight.current = height;
   };
 
   // Ouverture d'un fil : tant que le GET tourne, on ne montre QUE le squelette
@@ -79,9 +99,11 @@ export const MerchantSupportChatView: React.FC<Props> = ({
         style={styles.flex}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() =>
-          scrollRef.current?.scrollToEnd({ animated: false })
-        }
+        onLayout={onListLayout}
+        onContentSizeChange={() => {
+          scrollRef.current?.scrollToEnd({ animated: settled.current });
+          settled.current = true;
+        }}
       >
         {messages.length === 0 ? (
           <View style={styles.empty}>
@@ -94,7 +116,7 @@ export const MerchantSupportChatView: React.FC<Props> = ({
           </View>
         ) : (
           messages.map((m) => (
-            <MerchantSupportBubble key={m.id} message={m} />
+            <MerchantSupportBubble key={messageKey(m)} message={m} onRetry={retry} />
           ))
         )}
       </ScrollView>

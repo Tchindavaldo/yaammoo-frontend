@@ -23,6 +23,9 @@ export interface Notification {
   audience?: "merchant" | "client";
   route?: string;
   orderId?: string;
+  /** Message du livreur ou du client (`chat_message`) : la discussion à ouvrir. */
+  driverId?: string;
+  clientId?: string;
   /** Notification envoyée par une boutique (`boutique_broadcast`) : image jointe. */
   imageUrl?: string;
   /** Boutique émettrice d'un `boutique_broadcast`. */

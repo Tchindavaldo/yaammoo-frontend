@@ -15,7 +15,7 @@ src/features/merchant/
 ├── components/support/
 │   ├── MerchantSupportModal.tsx      # Page entière, route app/shop/messages.tsx (sans navbar) : liste <-> conversation
 │   ├── MerchantSupportChatView.tsx   # Conversation + saisie
-│   ├── MerchantSupportBubble.tsx     # Bulle (boutique à droite, client à gauche)
+│   ├── MerchantSupportBubble.tsx     # Bulle (boutique à droite, client à gauche), état d'envoi, renvoi au tap
 │   ├── MerchantSupportThreadRow.tsx  # Ligne de la liste
 │   ├── MerchantSupportThreadsSkeleton.tsx # Squelette de la liste au chargement
 │   ├── MerchantSupportMessagesSkeleton.tsx # Squelette des bulles au GET messages
@@ -23,7 +23,7 @@ src/features/merchant/
 ├── hooks/
 │   ├── useMerchantKeyboardOffset.ts
 │   ├── useMerchantSupportThreads.ts       # Fils de la boutique + socket
-│   └── useMerchantSupportConversation.ts  # Messages d'un fil, réponse, socket
+│   └── useMerchantSupportConversation.ts  # Messages d'un fil, réponse instantanée (chat-envoi-instantane.md), socket
 ├── services/merchantSupportService.ts     # Appels HTTP `/support` cote boutique
 ├── data/merchantSupport.constants.ts
 └── types/merchantSupport.types.ts

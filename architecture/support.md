@@ -13,7 +13,7 @@ src/features/support/
 │   ├── SupportChatSheet.tsx     # Écran plein écran (View absolue + TabHeader) : liste <-> conversation
 │   ├── SupportChatView.tsx      # Conversation : chips + messages + saisie
 │   ├── SupportTopicChips.tsx    # Chips « objet de la discussion »
-│   ├── SupportMessageBubble.tsx # Bulle message (user à droite / support à gauche)
+│   ├── SupportMessageBubble.tsx # Bulle message (user à droite / support à gauche), état d'envoi, renvoi au tap
 │   ├── SupportTypingBubble.tsx  # « yaammoo écrit… » pendant que l'assistant IA rédige
 │   ├── SupportThreadRow.tsx     # Ligne de la liste des discussions
 │   ├── SupportThreadsSkeleton.tsx # Squelette de la liste pendant le chargement
@@ -22,7 +22,7 @@ src/features/support/
 ├── hooks/
 │   ├── useKeyboardOffset.ts     # Décalage de la saisie (ouverture animée courte, fermeture instantanée)
 │   ├── useSupportThreads.ts     # Liste des fils + socket `support.message`
-│   └── useSupportConversation.ts# Messages d'un fil, envoi, socket
+│   └── useSupportConversation.ts# Messages d'un fil, envoi instantané, socket
 ├── services/supportService.ts   # Appels HTTP `/support`
 ├── data/support.constants.ts    # SUPPORT_TOPICS, statuts, helpers de nom
 └── types/support.types.ts       # SupportThread, SupportMessage, SupportTopic
@@ -101,6 +101,10 @@ Le premier message d'un nouveau chat **crée** le fil (`POST /support/threads`) 
 les suivants passent par la route messages. Ouvrir un fil vaut lecture
 (`PATCH .../read`). Les messages reçus en socket sont dédupliqués par `id`,
 l'envoi HTTP renvoyant déjà le message créé.
+
+**Envoi instantané** : la bulle s'affiche au tap, avant la réponse du serveur, et
+la saisie reste libre pendant l'envoi. Voir
+[chat-envoi-instantane.md](./chat-envoi-instantane.md).
 
 Sur un fil adressé à yaammoo, un assistant IA répond d'abord (côté backend, auteur `support`, rien à gérer
 de plus dans l'app) ; ce qui le dépasse est transmis à l'équipe qui répond dans le même fil. Pendant

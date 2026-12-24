@@ -1,0 +1,76 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!-- La voix (le SDK Agora ne declare aucune permission lui-meme). -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+  <!-- Casque Bluetooth jusqu'a Android 11 ; ensuite Telecom s'en charge, sans demande. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+
+  <!-- L'appel continue ecran eteint ou app en arriere-plan. -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+
+  <!-- La sonnerie, meme telephone verrouille. -->
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+  <!-- Jamais obligatoires : l'app reste installable sur une tablette sans micro ni reseau mobile. -->
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
+  <uses-feature android:name="android.hardware.telephony" android:required="false" />
+  <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
+  <!-- Android 11+ : ouvrir l'app Telephone (repli « Appeler par telephone »). -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.DIAL" />
+      <data android:scheme="tel" />
+    </intent>
+  </queries>
+
+  <application>
+    <!--
+      Ecran d'appel, par-dessus l'ecran verrouille. Tache a part (taskAffinity) : fermer
+      l'ecran ramene a ce que la personne faisait. PAS singleInstance : la demande du
+      micro n'y rendrait jamais de reponse.
+    -->
+    <activity
+      android:name="com.rauval.yaammoo.voicecall.CallActivity"
+      android:exported="false"
+      android:launchMode="singleTask"
+      android:taskAffinity="${applicationId}.voicecall"
+      android:excludeFromRecents="true"
+      android:screenOrientation="portrait"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:theme="@style/VoiceCallTheme" />
+
+    <service
+      android:name="com.rauval.yaammoo.voicecall.CallService"
+      android:exported="false"
+      android:foregroundServiceType="phoneCall|microphone" />
+
+    <receiver
+      android:name="com.rauval.yaammoo.voicecall.CallActionReceiver"
+      android:exported="false" />
+
+    <!--
+      Messages Firebase : un seul service de l'app les recoit, le plus prioritaire (celui
+      d'expo-notifications est a -1). Il traite les appels et laisse tout le reste a Expo.
+    -->
+    <service
+      android:name="com.rauval.yaammoo.voicecall.CallMessagingService"
+      android:exported="false">
+      <intent-filter android:priority="10">
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

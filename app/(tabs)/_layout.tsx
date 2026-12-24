@@ -18,13 +18,16 @@ import { StyleSheet } from "react-native";
 import { HapticTab } from "@/components/haptic-tab";
 import { Theme as Colors } from "@/src/theme";
 import { useColorScheme } from "@/src/hooks/use-color-scheme";
+import { noteSplashHidden } from "@/src/hooks/useHideSplash";
 import { TAB_BAR_ITEM_HEIGHT } from "@/src/hooks/useTabBarHeight";
 import { useTabBarStyle } from "@/src/hooks/useTabBarStyle";
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
 import { useActivateFastFoods } from "@/src/features/restaurants/context/FastFoodContext";
+import { OrderContactLink } from "@/src/features/calls/components/OrderContactLink";
 import { canSeeOrders } from "@/src/features/staff/components/WorkOrdersScreen";
 import { showToast } from "@/src/services/globalToast";
+import { onPagesReady } from "@/src/services/openPage";
 import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeContext";
 
 export default function TabLayout() {
@@ -72,15 +75,20 @@ function TabLayoutInner() {
     const timer = setTimeout(() => {
       trackQr("fallback-3s");
       SplashScreen.hideAsync().catch(() => {});
+      noteSplashHidden();
     }, 3000);
     return () => clearTimeout(timer);
   }, [router]);
+
+  // Page demandee de l'exterieur (message touche, app fermee) : ouverte des que les onglets existent.
+  useEffect(() => onPagesReady(), []);
 
   return (
     <LegalProvider>
     <ProfileNameProvider>
       {/* Plus de cible de flou par ecran (`screenLayout`) : Android ne floute
           plus rien, la tab bar y est opaque (`useTabBarStyle`). */}
+      <OrderContactLink />
       <View style={{ flex: 1 }}>
         <Tabs
           screenOptions={{

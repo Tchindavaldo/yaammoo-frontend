@@ -37,12 +37,27 @@ modules/notification-style/
             └── NotificationImages.kt                # Téléchargement, avatar rond, photo partagée
 ```
 
+## modules/voice-call/ — module Expo local, iOS et Android
+
+Appels vocaux livreur <-> client : sonnerie, écran d'appel, son (Agora) et
+échanges avec le serveur, même app fermée. Détail, fichier par fichier :
+[calls.md](./calls.md).
+
+```
+modules/voice-call/
+├── index.ts                             # Contrat JS (`VoiceCall`, null sur le web et les anciennes builds)
+├── expo-module.config.json
+├── sounds/ringback.py                   # Fabrique la tonalité d'attente (5 choix)
+├── ios/                                 # CallKit + PushKit, écran SwiftUI, Sounds/, Images/, VoiceCall.podspec
+└── android/                             # Service de premier plan, notification d'appel, écran, res/raw (tonalité)
+```
+
 ## app/ — Expo Router
 
 ```
 app/
 ├── _layout.tsx              # Root — monte tous les providers dans cet ordre :
-│                            #   AuthProvider → OrderProvider → NotificationProvider → MerchantProvider → FastFoodProvider
+│                            #   voir « Ordre des providers » plus bas
 │                            #   (le socket n'est PAS un provider : singleton src/services/socket.ts)
 │
 ├── (auth)/                  # Stack non authentifié
@@ -52,6 +67,8 @@ app/
 │
 ├── account/                 # Pages entieres de Settings (hors Boutique), sans navbar : wallet, support,
 │                            #   driver-apply, driver-orders, driver-applications (ShopPageFrame + router.back)
+├── chat/[orderId].tsx       # Discussion livreur <-> client (page entiere, architecture/chat-livreur-client.md)
+├── call/[orderId].tsx       # Page d'appel livreur <-> client : lien WhatsApp, « Appel manqué » (architecture/calls.md)
 ├── (tabs)/                  # Tabs authentifiées
 │   ├── _layout.tsx
 │   ├── index.tsx            # Home (liste restaurants, feed)
@@ -118,6 +135,25 @@ src/features/
 │   ├── data/support.constants.ts        # Topics, statuts, helpers de nom
 │   └── types/support.types.ts           # Détail : architecture/support.md
 │
+├── chat/                                # Chat LIVREUR <-> CLIENT (texte + notes vocales)
+│   ├── context/ChatContext.tsx          # Socket chatMessage, non lus par couple (useChatUnread)
+│   ├── services/                        # chatService (HTTP /chat) · conversationStore (messages + file d'envoi) ·
+│   │                                    #   openChat (discussion a l'ecran) · chatNotifications (notification touchee) ·
+│   │                                    #   unreadWatch (non lus demandes seulement sur un ecran de commandes)
+│   ├── hooks/                           # useConversation · useReadChatNotification · useChatRecorder · useChatPlayer ·
+│   │                                    #   useKeyboardOverlap
+│   └── components/                      # ChatScreen, en-tête (bouton d'appel), liste, bulles, notes vocales, composer
+│                                        #   Détail : architecture/chat-livreur-client.md
+│
+├── calls/                               # Appels vocaux LIVREUR <-> CLIENT (l'écran d'appel est natif : modules/voice-call)
+│   ├── context/CallContext.tsx          # CallProvider : règle le module, relaie le socket (useCalls)
+│   ├── hooks/                           # useOrderCall (bouton « Appeler ») · useKnownOrder · useDriverName · useOnCallStart
+│   ├── services/                        # startCall · callService (HTTP /call) · callDevice (enregistrement du téléphone, une fois)
+│   │                                    #   · callLabels (textes du natif) · callPage (lien, push)
+│   ├── utils/orderContact.ts            # Qui peut écrire / appeler, selon la commande (mêmes règles que le serveur)
+│   └── components/                      # CallPage (app/call/[orderId]) · CallBar (rappel de l'appel en cours)
+│                                        #   Détail : architecture/calls.md
+│
 ├── orders/
 │   ├── context/OrderContext.tsx         # orders[] + buyOrders + fetchOrders + updateLocalOrder
 │   ├── utils/sanitizeOrder.ts           # Sanitization stricte d'une commande (envoi /order, /transaction)
@@ -126,7 +162,7 @@ src/features/
 │       ├── OrderCard.tsx                # Carte client
 │       ├── CartStatusPanel.tsx          # Suivi commandes autonome (statut/date/groupes/détail) — onglet Commandes
 │       ├── OrderBottomSheet.tsx         # Détail d'une commande : OrderSheetHeader / OrderSheetTabBar
-│       │                                #   + onglets OrderLivraisonTab, OrderCommandesTab, OrderTrackingTab…
+│       │                                #   + onglets OrderLivraisonTab, OrderContactTab, OrderCommandesTab, OrderTrackingTab…
 │       └── ...                          # Détail : architecture/orders-client.md
 │
 ├── merchant/                            # Détail complet : architecture/orders-merchant.md
@@ -174,7 +210,8 @@ src/features/
 │   ├── context/DriverContext.tsx       # orders déléguées + updateStatus + upsert socket
 │   ├── hooks/useDriver.ts
 │   ├── services/driverService.ts       # GET /order/driver/:id · PUT /order (avec driverId)
-│   └── components/                      # DriverOrderPanel (clone "Terminées") + DriverOrderCard
+│   └── components/                      # DriverOrderPanel (clone "Terminées") + DriverOrderCard + sa fiche
+│                                        #   DriverOrderBottomSheet (onglet Contact : DriverContactTab)
 │
 ├── staff/                              # Personnel boutique (Settings → Boutique → Personnel)
 │   ├── hooks/                          # useStaff (membres/rôles) · useStaffDrivers (livreurs + demandes)
@@ -269,17 +306,22 @@ src/
 │   ├── fonts.ts                 # Police globale OTA (`FONT_THEME`), noms PostScript par graisse
 │   └── appFont.tsx              # Text/TextInput a police du theme + useAppFont (chargement)
 ├── types/                       # Commande, Menu, Livraison, User…
+├── hooks/useOnlineAccount.ts    # Compte connecte UNE FOIS le splash leve et la session confirmee : tout travail de fond du compte l'attend
 ├── utils/afterPaint.ts          # Appel natif differe apres affichage du rendu React (flash des squelettes)
 ├── utils/formatDistance.ts      # « 850 m » / « 1,2 km » (home + suivi livraison)
 └── services/
     ├── socket.ts               # Singleton socketService (socket.io-client, connexion, payment handler)
     ├── paymentLock.ts          # Verrou du paiement en cours : rouvre son sheet (cf. payment.md)
+    ├── useSocketAccount.ts     # Compte de la connexion : preuve en arriere-plan, fermeture au changement de compte
+    ├── socketProof.ts          # Preuve du compte (`prove_user`), exigee pour le chat et les appels en direct
     ├── useSocketEvents.ts      # Hook global : abonne aux events socket + dispatch vers contexts
     ├── socketHandlers/         # Handlers sortis de useSocketEvents (R4) : catalogEvents (menus, boutiques),
     │                           #   bonusWalletEvents (transactions, bonus, wallet), logEvent
     ├── socketTelemetry.ts      # Transitions socket → Sentry (voir socket-events-client.md)
+    ├── openPage.ts             # Page demandee de l'exterieur (push touchee, lien d'appel) : attend les onglets si l'app etait fermee
     ├── network.ts              # Connectivité réelle (NetInfo) — lue par setupHttp. Web : sonde en no-cors (Cloudflare sans CORS → faux « hors ligne »). Retour réseau → `useRefetchOnReconnect` (src/hooks) recharge commandes, notifications, marchand, livreur, wallets avec loader ; la home recharge si erreur ou liste vide
     ├── audio/useVoiceNote.ts   # Notes vocales sur expo-audio : useVoiceNoteRecorder / useVoiceNotePlayer
+    ├── audio/callAudio.ts      # Le son appartient a l'appel en cours : a consulter avant de lire ou d'enregistrer (calls.md)
     ├── audio/uploadVoiceNote.ts # Envoi de la note vocale (/image/upload, folder=voiceNotes) -> URL publique mise dans delivery.voiceNoteUri
     │   (src/components/BlurTarget.tsx — BlurScope / BlurTarget, INERTES : Android ne floute plus, cf. blur-safe-area.md)
     │                           # Sonde pointée sur le backend (/settings/app-version) :
@@ -311,12 +353,14 @@ l'écart.
 AuthProvider
   └─ OrderProvider                  # reçoit events socket via useSocketEvents
        └─ NotificationProvider
-            └─ MerchantProvider
-                 └─ DriverProvider          # commandes déléguées au driver
-                      └─ MerchantWalletProvider
-                           └─ WalletProvider
-                                └─ FastFoodProvider
-                                     └─ <AppContent/>   # Stack Expo Router
+            └─ ChatProvider                 # chat livreur <-> client : socket, non lus
+                 └─ CallProvider            # appels livreur <-> client
+                      └─ MerchantProvider
+                           └─ DriverProvider          # commandes déléguées au driver
+                                └─ MerchantWalletProvider
+                                     └─ WalletProvider
+                                          └─ FastFoodProvider
+                                               └─ <AppContent/>   # Stack Expo Router
 ```
 
 > Le socket est un singleton (`src/services/socket.ts`), initialisé hors de l'arbre

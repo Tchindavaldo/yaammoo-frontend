@@ -1,3 +1,5 @@
+import type { ChatItem } from "@/src/services/chat/outgoingMessages";
+
 /** Objet d'une discussion, choisi par le client à l'ouverture du fil. */
 export type MerchantSupportTopic =
   | "question"
@@ -17,12 +19,9 @@ export interface MerchantSupportTopicDescriptor {
 /** Côté marchand, `support` = la boutique, `user` = le client. */
 export type MerchantSupportAuthor = "user" | "support";
 
-export interface MerchantSupportMessage {
-  id: string;
+/** `status` et `localId` (cf. `ChatItem`) : réponse partie d'ici, pas encore confirmée. */
+export interface MerchantSupportMessage extends ChatItem {
   author: MerchantSupportAuthor;
-  text: string;
-  /** ISO 8601. */
-  createdAt: string;
 }
 
 export type MerchantSupportStatus = "open" | "pending" | "closed";

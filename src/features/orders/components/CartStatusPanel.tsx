@@ -54,8 +54,10 @@ interface CartStatusPanelProps {
   topOffset?: number;
   bottomOffset?: number;
   initialStatus?: "pending" | "active" | "finished" | "delivered";
-  /** Commande à ouvrir (tap sur une notification). */
+  /** Commande à ouvrir (notification, lien) et son onglet ; `onFocused` : fiche ouverte. */
   focusOrderId?: string;
+  focusTab?: "contact";
+  onFocused?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -65,7 +67,7 @@ export const CartStatusPanel: React.FC<CartStatusPanelProps> = ({
   topOffset = 0,
   bottomOffset = 0,
   initialStatus = "pending",
-  focusOrderId,
+  focusOrderId, focusTab, onFocused,
 }) => {
   const i18nLang = useLanguage();
   const {
@@ -101,13 +103,16 @@ export const CartStatusPanel: React.FC<CartStatusPanelProps> = ({
     [],
   );
   const [detailVisible, setDetailVisible] = useState(false);
+  const [detailTab, setDetailTab] = useState<"contact" | undefined>();
 
   // Notification touchée : fiche de la commande ouverte sur son vrai statut.
   useFocusOrderFromNotification(focusOrderId, { pending, active, finished, delivered }, (status, order) => {
     setActiveStatus(status);
     setSelectedOrderDetails(order);
     setSelectedGroupOrders([]);
+    setDetailTab(focusTab);
     setDetailVisible(true);
+    onFocused?.();
   });
 
   // Liste courante selon l'onglet actif
@@ -472,8 +477,10 @@ export const CartStatusPanel: React.FC<CartStatusPanelProps> = ({
       {/* Bottom sheet détail commande */}
       <OrderBottomSheet
         isVisible={detailVisible}
+        initialTab={detailTab}
         onClose={() => {
           setDetailVisible(false);
+          setDetailTab(undefined);
           setSelectedOrderDetails(null);
           setSelectedGroupOrders([]);
         }}

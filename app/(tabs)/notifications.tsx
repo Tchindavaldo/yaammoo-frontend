@@ -15,8 +15,13 @@ import { useAuthGate } from "@/src/features/auth/context/AuthGateContext";
 import { GuestGate } from "@/src/features/auth/components/GuestGate";
 import { Theme } from "@/src/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import { useWorkOrderPage } from "@/src/features/staff/hooks/useWorkOrderPage";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useMemo, useState } from "react";
+import { isMissedCallPush } from "@/src/features/calls/services/callPage";
+import { openOrderContact } from "@/src/features/calls/services/openOrderContact";
+import { openPage } from "@/src/services/openPage";
+import { SHEET_AFTER_PAGE_MS } from "@/src/services/openSheets";
 import { groupNotificationsByDate } from "@/src/features/notifications/utils/groupNotificationsByDate";
 import { DS } from "@/src/theme/ds";
 import {
@@ -31,6 +36,7 @@ import { t, useLanguage } from "@/src/i18n";
 import { WorkHeader } from "@/src/features/staff/components/WorkHeader";
 import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeContext";
 import { isMerchantNotification } from "@/src/features/notifications/utils/notificationAudience";
+import { isChatPush, openChatPage } from "@/src/features/chat/services/chatNotifications";
 
 export default function NotificationsScreen() {
   const i18nLang = useLanguage();
@@ -43,7 +49,6 @@ export default function NotificationsScreen() {
   } = useNotifications();
   const tabBarHeight = useTabBarHeight();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { isSignedIn } = useAuthGate();
   const HEADER_HEIGHT = 70 + insets.top;
 
@@ -55,6 +60,7 @@ export default function NotificationsScreen() {
   // Mode marchand : notifications marchand seules. Mode client : toutes (une
   // notification marchand ouverte depuis le mode client bascule en marchand).
   const { isMerchantMode, isWorkMode, setMerchantMode } = useMerchantMode();
+  const { workRoute } = useWorkOrderPage();
   const notifications = useMemo(
     () => (isMerchantMode ? allNotifications.filter(isMerchantNotification) : allNotifications),
     [allNotifications, isMerchantMode],
@@ -65,32 +71,52 @@ export default function NotificationsScreen() {
     [notifications, i18nLang],
   );
 
-  // Push touchée : ouvre le mini sheet de récap de cette notification.
-  useEffect(() => {
-    const open = () => {
-      const n = takePendingPushTap();
-      if (!n) return;
-      if (isMerchantNotification(n)) setMerchantMode(true);
-      setSelectedNotif(n);
-      setDetailVisible(true);
-    };
-    open();
-    return onPendingPushTap(open);
-  }, [setMerchantMode]);
+  // Push touchée : mini sheet de récap de cette notification. Page à l'écran seulement, et une
+  // fois en place : une fiche ouverte pendant un changement de page est refusée par iOS.
+  useFocusEffect(
+    useCallback(() => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const open = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const n = takePendingPushTap();
+          if (!n) return;
+          if (isMerchantNotification(n)) setMerchantMode(true);
+          setSelectedNotif(n);
+          setDetailVisible(true);
+        }, SHEET_AFTER_PAGE_MS);
+      };
+      open();
+      const off = onPendingPushTap(open);
+      return () => {
+        clearTimeout(timer);
+        off();
+      };
+    }, [setMerchantMode]),
+  );
 
   const handleNotifPress = (notif: Notification) => {
     if (!isReadFlag(notif)) {
       markAsRead(notif.id, notif.idGroup);
+    }
+    // Message : la discussion elle-même, un récap n'apprendrait rien de plus.
+    if (isChatPush(notif)) {
+      openChatPage(notif);
+      return;
     }
     setSelectedNotif(notif);
     setDetailVisible(true);
   };
 
   const handleNotifAction = (notif: Notification) => {
-    setDetailVisible(false);
-    const route = getNotificationRoute(notif);
-    if (isMerchantNotification(notif)) setMerchantMode(true);
-    router.push(route as any);
+    // Appel manqué : la fiche de la commande, onglet « Contact », prête à rappeler.
+    if (isMissedCallPush(notif)) {
+      openOrderContact(notif.orderId);
+      return;
+    }
+    // Deja en mode boutique : ne pas quitter le poste ouvert.
+    if (isMerchantNotification(notif) && !isMerchantMode) setMerchantMode(true);
+    openPage(workRoute(getNotificationRoute(notif), notif.orderId));
   };
 
   const markAllAsRead = () => {

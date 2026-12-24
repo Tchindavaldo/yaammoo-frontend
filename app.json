@@ -2,7 +2,7 @@
   "expo": {
     "name": "yaammoo",
     "slug": "yaammoo",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
     "scheme": "yaammoo",
@@ -42,7 +42,9 @@
       "infoPlist": {
         "UIBackgroundModes": [
           "remote-notification",
-          "location"
+          "location",
+          "voip",
+          "audio"
         ],
         "NSUserActivityTypes": [
           "INSendMessageIntent"
@@ -54,7 +56,7 @@
         "NSPhotoLibraryUsageDescription": "Yaammoo a besoin d'accéder à vos photos pour ajouter des images à votre boutique et à vos menus.",
         "NSPhotoLibraryAddUsageDescription": "Yaammoo enregistre dans vos photos les images que vous exportez.",
         "NSCameraUsageDescription": "Yaammoo utilise l'appareil photo pour photographier vos plats et votre boutique.",
-        "NSMicrophoneUsageDescription": "Yaammoo utilise le micro pour vos notes vocales destinées aux livreurs.",
+        "NSMicrophoneUsageDescription": "Yaammoo utilise le micro pour vos appels pendant une livraison et pour vos notes vocales.",
         "NSFaceIDUsageDescription": "Yaammoo utilise Face ID pour protéger l'accès à votre portefeuille."
       },
       "associatedDomains": [
@@ -121,7 +123,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Yaammoo utilise le micro pour vos notes vocales destinées aux livreurs.",
+          "microphonePermission": "Yaammoo utilise le micro pour vos appels pendant une livraison et pour vos notes vocales.",
           "enableBackgroundPlayback": false
         }
       ],

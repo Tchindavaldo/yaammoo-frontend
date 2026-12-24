@@ -1,3 +1,5 @@
+import type { ChatItem } from "@/src/services/chat/outgoingMessages";
+
 /** Sujet d'une discussion support, choisi en chip à l'ouverture d'un nouveau chat. */
 export type SupportTopic =
   | "question"
@@ -16,12 +18,9 @@ export interface SupportTopicDescriptor {
 
 export type SupportMessageAuthor = "user" | "support";
 
-export interface SupportMessage {
-  id: string;
+/** `status` et `localId` (cf. `ChatItem`) : message parti d'ici, pas encore confirmé. */
+export interface SupportMessage extends ChatItem {
   author: SupportMessageAuthor;
-  text: string;
-  /** ISO 8601. */
-  createdAt: string;
 }
 
 export type SupportThreadStatus = "open" | "pending" | "closed";

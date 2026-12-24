@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["VoiceCallModule"],
+    "appDelegateSubscribers": ["VoiceCallAppDelegate"]
+  },
+  "android": {
+    "modules": ["com.rauval.yaammoo.voicecall.VoiceCallModule"]
+  }
+}

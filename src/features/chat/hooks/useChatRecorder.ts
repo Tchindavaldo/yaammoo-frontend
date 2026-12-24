@@ -2,12 +2,13 @@
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
-  setAudioModeAsync,
   useAudioRecorder,
   type RecordingOptions,
 } from "expo-audio";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOnCallStart } from "@/src/features/calls/hooks/useOnCallStart";
 import { t, useLanguage } from "@/src/i18n";
+import { blockedByCall, setVoiceNoteMode } from "@/src/services/audio/callAudio";
 import { showToast } from "@/src/services/globalToast";
 
 export interface VoiceNote {
@@ -15,8 +16,11 @@ export interface VoiceNote {
   durationMs: number;
 }
 
-/** `full` : cinq minutes atteintes, le micro est coupe, il reste a envoyer ou supprimer. */
-export type RecorderPhase = "idle" | "starting" | "recording" | "full";
+/**
+ * `full` : cinq minutes atteintes ; `held` : un appel a pris le micro. Dans les
+ * deux cas le micro est coupe, il reste a envoyer ou supprimer ce qui est dit.
+ */
+export type RecorderPhase = "idle" | "starting" | "recording" | "full" | "held";
 
 /** Limite du serveur : 5 minutes. */
 const MAX_MS = 5 * 60_000;
@@ -29,8 +33,7 @@ const OPTIONS: RecordingOptions = {
   bitRate: 64_000,
 };
 
-const listenOnly = () =>
-  setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+const listenOnly = () => setVoiceNoteMode("listen").catch(() => {});
 
 /**
  * Enregistrement d'une note vocale du chat. La barre d'enregistrement s'affiche
@@ -46,6 +49,9 @@ export function useChatRecorder() {
   const ticker = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   /** Change a chaque enregistrement : un demarrage annule entre-temps s'arrete de lui-meme. */
   const attempt = useRef(0);
+  /** Micro coupe avant l'envoi (`full`, `held`) : duree de la note, et fin de l'arret. */
+  const keptMs = useRef(0);
+  const halted = useRef<Promise<void>>(Promise.resolve());
 
   const move = useCallback((next: RecorderPhase) => {
     phaseRef.current = next;
@@ -65,6 +71,26 @@ export function useChatRecorder() {
     listenOnly();
   }, [recorder]);
 
+  /** Coupe le micro et garde la note, prete a partir. */
+  const hold = useCallback(
+    (next: "full" | "held") => {
+      keptMs.current = Math.min(Date.now() - startedAt.current, MAX_MS);
+      move(next);
+      halted.current = halt();
+    },
+    [move, halt],
+  );
+
+  // Un appel sonne, ou part : il a besoin du micro. Ce qui est deja dit n'est pas perdu.
+  useOnCallStart(
+    useCallback(() => {
+      if (phaseRef.current === "recording") hold("held");
+      if (phaseRef.current !== "starting") return;
+      attempt.current += 1;
+      move("idle");
+    }, [hold, move]),
+  );
+
   // Ecran quitte en plein enregistrement : expo-audio rend le micro, il reste a
   // remettre le son en mode ecoute.
   useEffect(
@@ -77,7 +103,7 @@ export function useChatRecorder() {
   );
 
   const start = useCallback(async () => {
-    if (phaseRef.current !== "idle") return;
+    if (phaseRef.current !== "idle" || blockedByCall()) return;
     const mine = ++attempt.current;
     setElapsedMs(0);
     move("starting");
@@ -89,7 +115,7 @@ export function useChatRecorder() {
         showToast(t("Autorisez le micro dans les réglages du téléphone pour enregistrer."), "error");
         return;
       }
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await setVoiceNoteMode("record");
       // Les options creent un fichier NEUF : la note precedente part peut-etre encore.
       await recorder.prepareToRecordAsync(OPTIONS);
       if (mine !== attempt.current) {
@@ -102,9 +128,7 @@ export function useChatRecorder() {
       ticker.current = setInterval(() => {
         const elapsed = Date.now() - startedAt.current;
         setElapsedMs(Math.min(elapsed, MAX_MS));
-        if (elapsed < MAX_MS) return;
-        move("full");
-        halt();
+        if (elapsed >= MAX_MS) hold("full");
       }, 200);
     } catch (e: any) {
       console.error("chat micro:", e?.message || e);
@@ -113,7 +137,7 @@ export function useChatRecorder() {
       await listenOnly();
       showToast(t("Impossible d'utiliser le micro"), "error");
     }
-  }, [recorder, move, halt]);
+  }, [recorder, move, hold]);
 
   /** Corbeille : rien n'est garde. */
   const cancel = useCallback(async () => {
@@ -127,11 +151,11 @@ export function useChatRecorder() {
   /** Bouton d'envoi : la note, ou `null` si elle est trop courte. */
   const finish = useCallback(async (): Promise<VoiceNote | null> => {
     const was = phaseRef.current;
-    if (was !== "recording" && was !== "full") return null;
-    const durationMs = was === "full" ? MAX_MS : Date.now() - startedAt.current;
+    if (was === "idle" || was === "starting") return null;
+    const durationMs = was === "recording" ? Date.now() - startedAt.current : keptMs.current;
     attempt.current += 1;
     move("idle");
-    if (was === "recording") await halt();
+    await (was === "recording" ? halt() : halted.current);
     if (durationMs < MIN_MS) {
       showToast(t("Note vocale trop courte"), "info");
       return null;

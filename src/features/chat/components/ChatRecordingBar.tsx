@@ -15,6 +15,12 @@ interface Props {
   onSend: () => void;
 }
 
+const labelOf = (phase: Props["phase"]): string => {
+  if (phase === "full") return t("Durée maximale atteinte");
+  // Un appel a pris le micro : la note attend l'envoi.
+  return phase === "held" ? t("Note vocale prête") : t("Enregistrement…");
+};
+
 /**
  * Enregistrement en cours : supprimer, duree, envoyer. Posee PAR-DESSUS la
  * saisie, qui reste montee : le clavier ne se ferme pas et rien ne bouge.
@@ -26,7 +32,7 @@ export const ChatRecordingBar: React.FC<Props> = ({ phase, elapsedMs, onCancel, 
 
   useEffect(() => {
     if (!recording) {
-      pulse.setValue(phase === "full" ? 1 : 0.35);
+      pulse.setValue(phase === "starting" ? 0.35 : 1);
       return;
     }
     const blink = Animated.loop(
@@ -55,7 +61,7 @@ export const ChatRecordingBar: React.FC<Props> = ({ phase, elapsedMs, onCancel, 
       <Animated.View style={[styles.dot, { opacity: pulse }]} />
       <Text style={styles.time}>{formatDuration(elapsedMs)}</Text>
       <Text style={styles.label} numberOfLines={1}>
-        {phase === "full" ? t("Durée maximale atteinte") : t("Enregistrement…")}
+        {labelOf(phase)}
       </Text>
       <TouchableOpacity
         style={[styles.send, !ready && styles.sendOff]}

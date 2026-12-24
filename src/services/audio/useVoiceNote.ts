@@ -1,13 +1,13 @@
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
-  setAudioModeAsync,
   useAudioPlayer,
   useAudioPlayerStatus,
   useAudioRecorder,
   useAudioRecorderState,
 } from "expo-audio";
 import { useCallback } from "react";
+import { blockedByCall, setVoiceNoteMode } from "./callAudio";
 
 /**
  * Notes vocales (livraison) sur `expo-audio`, qui remplace `expo-av` retire du
@@ -17,6 +17,8 @@ import { useCallback } from "react";
  * lecture. Les objets natifs (recorder, player) sont crees ET liberes par les
  * hooks d'`expo-audio` au demontage : les ecrans n'ont plus de nettoyage a
  * faire (plus de `unloadAsync` / `stopAndUnloadAsync`).
+ *
+ * Pendant un appel, ni enregistrement ni lecture : voir `callAudio.ts`.
  */
 
 /** Enregistrement d'une note vocale (qualite haute, m4a). */
@@ -24,11 +26,15 @@ export function useVoiceNoteRecorder() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 500);
 
-  /** Demande le micro puis demarre. `false` = permission refusee. */
+  /**
+   * Demande le micro puis demarre. `false` = permission refusee. Echoue pendant un
+   * appel, l'utilisateur deja prevenu : `false` afficherait en plus « micro refuse ».
+   */
   const start = useCallback(async (): Promise<boolean> => {
+    if (blockedByCall()) throw new Error("micro pris par un appel");
     const { granted } = await requestRecordingPermissionsAsync();
     if (!granted) return false;
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await setVoiceNoteMode("record");
     await recorder.prepareToRecordAsync();
     recorder.record();
     return true;
@@ -39,7 +45,7 @@ export function useVoiceNoteRecorder() {
     await recorder.stop();
     // iOS : en mode enregistrement, la lecture sort par l'ecouteur (volume
     // faible). On repasse en lecture seule des l'enregistrement termine.
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    await setVoiceNoteMode("listen");
     return recorder.uri;
   }, [recorder]);
 
@@ -66,9 +72,8 @@ export function useVoiceNotePlayer(uri: string | null | undefined) {
     (status.duration > 0 && status.currentTime >= status.duration);
 
   const play = useCallback(async () => {
-    if (!uri) return;
-    // iOS : sans ce mode, le bouton silencieux coupe la lecture (aucun son).
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    if (!uri || blockedByCall()) return;
+    await setVoiceNoteMode("listen");
     // Source pas (ou mal) chargee au montage (URL distante lente, sheet
     // ouverte avant l'arrivee de l'URI) : on la recharge au moment du tap,
     // comme le faisait `Sound.createAsync` avant la migration.

@@ -1,7 +1,9 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioStatus } from "expo-audio";
+import { createAudioPlayer, type AudioPlayer, type AudioStatus } from "expo-audio";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOnCallStart } from "@/src/features/calls/hooks/useOnCallStart";
 import { t, useLanguage } from "@/src/i18n";
+import { blockedByCall, setVoiceNoteMode } from "@/src/services/audio/callAudio";
 import { showToast } from "@/src/services/globalToast";
 
 /** Note vocale en cours d'ecoute (une seule a la fois dans la conversation). */
@@ -58,9 +60,11 @@ export function useChatPlayer() {
   }, [show]);
 
   useEffect(() => stop, [stop]);
+  useOnCallStart(stop);
 
   const start = useCallback(
     (key: string, uri: string) => {
+      if (blockedByCall()) return;
       stop();
       const player = createAudioPlayer({ uri }, { updateInterval: 100 });
       playerRef.current = player;
@@ -89,8 +93,7 @@ export function useChatPlayer() {
         }
       });
 
-      // iOS : sans ce mode, le bouton silencieux coupe la lecture.
-      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true })
+      setVoiceNoteMode("listen")
         .catch(() => {})
         .then(() => {
           if (playerRef.current === player && trackRef.current?.phase !== "paused") player.play();
@@ -107,6 +110,7 @@ export function useChatPlayer() {
       if (!player || current?.key !== key) {
         if (uri) start(key, uri);
       } else if (current.phase === "paused") {
+        if (blockedByCall()) return;
         player.play();
         show({ ...current, phase: "loading" });
       } else {

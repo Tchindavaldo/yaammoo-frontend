@@ -1,0 +1,35 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.rauval.yaammoo'
+version = '1.0.0'
+
+expoModule {
+  canBePublished false
+}
+
+android {
+  namespace "com.rauval.yaammoo.voicecall"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // La voix (audio seul). Version FIXE : la meme que le pod iOS, les deux SDK se parlent.
+  implementation 'io.agora.rtc:voice-rtc-basic:4.6.4'
+  // Integration au systeme (casque, voiture, montre, appel de l'operateur). 1.1.0 demande
+  // compileSdk 36.1 et Kotlin 2.2 : rester en 1.0.1 avec Expo SDK 57.
+  implementation 'androidx.core:core-telecom:1.0.1'
+  // SDK 57 : expo-notifications est livre PRECOMPILE (depot maven du paquet, comme
+  // l'autolinking) ; `project(':expo-notifications')` fait echouer le build.
+  def notifPkg = new groovy.json.JsonSlurper().parse(new File(rootDir, '../node_modules/expo-notifications/package.json'))
+  implementation "host.exp.exponent:expo.modules.notifications:${notifPkg.version}"
+  implementation 'androidx.core:core:1.17.0'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+  // Fourni par expo-notifications : sert seulement a compiler le recepteur des messages.
+  compileOnly 'com.google.firebase:firebase-messaging:25.0.1'
+}

@@ -10,7 +10,8 @@ import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeCon
 import { useMerchant } from "@/src/features/merchant/hooks/useMerchant";
 import { WorkOrderPanel } from "./work-orders/WorkOrderPanel";
 import { useDriver } from "@/src/features/driver/hooks/useDriver";
-import { DriverOrderPanel, type DateOption } from "@/src/features/driver/components/DriverOrderPanel";
+import { DriverStagePanel } from "./work-orders/DriverStagePanel";
+import type { DateOption } from "@/src/features/driver/components/DriverOrderPanel";
 import { DriverFilterSheet } from "@/src/features/driver/components/DriverFilterSheet";
 import { showToast } from "@/src/services/globalToast";
 import { t, useLanguage } from "@/src/i18n";
@@ -148,17 +149,23 @@ function DriverStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps
 
   return (
     <>
-      <DriverOrderPanel
+      <DriverStagePanel
         orders={stageOrders}
         loading={loading}
         onRefresh={refresh}
         onUpdateStatus={updateStatus}
         selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
         onDatesChange={setDateOptions}
         topOffset={topOffset}
         storeFilter={storeFilter}
         periodFilter={periodFilter}
+        emptyText={
+          stage === "progress"
+            ? t("Aucune livraison en cours")
+            : stage === "done"
+              ? t("Aucune livraison terminée")
+              : t("Aucune commande en attente")
+        }
       />
       <DriverFilterSheet
         visible={filterOpen}

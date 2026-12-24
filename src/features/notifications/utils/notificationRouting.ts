@@ -20,7 +20,13 @@ const searchRoute = (q: string) => `/search?q=${encodeURIComponent(q)}`;
 
 const baseRoute = (notif: Partial<Notification> | null | undefined): string => {
   if (!notif) return "/(tabs)/notifications";
-  // Notif liee a un plat ou une boutique : recherche sur le plat en priorite.
+  // Annonce d'une boutique : Recherche sur CETTE boutique (id exact, sinon son nom).
+  // Avant le reste : un nom contenant « boutique » passait pour une route marchand.
+  if (notif.type === "boutique_broadcast") {
+    if (notif.shopId) return `/search?shopId=${encodeURIComponent(notif.shopId)}`;
+    if (notif.shopName) return searchRoute(notif.shopName);
+  }
+  // Notif liee a un plat : recherche sur le plat en priorite.
   const n = notif as any;
   const dish = n.menuName ?? n.dishName ?? n.menuTitle;
   if (dish) return searchRoute(String(dish));
@@ -64,9 +70,6 @@ const baseRoute = (notif: Partial<Notification> | null | undefined): string => {
     // Bonus éligible / mis à jour → ouvre le modal Bonus (Settings).
     case "bonus":
       return "/(tabs)/settings?section=bonus";
-    // Annonce d'une boutique → page Recherche sur le nom de la boutique.
-    case "boutique_broadcast":
-      return notif.shopName ? searchRoute(notif.shopName) : "/(tabs)/notifications";
     default:
       return "/(tabs)/notifications";
   }

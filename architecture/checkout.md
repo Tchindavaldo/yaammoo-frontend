@@ -97,8 +97,11 @@ comptés une fois, total recalculé par `computeCheckoutPrices`.
 - Si `menu.stock` n'est pas un `number` → pas de blocage stock
 - Si `menu.stock < quantity` → message immédiat, pas d'appel API
 - `delivery.type === 'aucune'` → `delivery.statut = false`, aucun champ requis
-- `delivery.type === 'express'` → location + contact requis
-- `delivery.type === 'standard'` → location + contact + heure requis
+- `delivery.type === 'express'` → **description (`note`) ou note vocale, + contact** requis (+ zone express si la boutique en a)
+- `delivery.type === 'standard'` → **description (`note`) ou note vocale, + contact** + heure requis
+- Adresse GPS (`address`) : **facultative**, ne suffit jamais seule (décision du 24/12/2026). Même
+  règle au panier (`validateCartDeliveries`), au panier groupé (`CartGroupedDeliverySheet`)
+  et côté backend avant le paiement (400)
 
 ---
 

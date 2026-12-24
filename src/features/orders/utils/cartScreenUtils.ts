@@ -8,8 +8,10 @@ export const validateCartDeliveries = (orders: any[]): string | null => {
     const d = order.delivery as any;
     if (!d || !d.status || d.type === "aucune") continue;
     const menuName = (order.menu as any)?.name || (order.menu as any)?.titre || t("Commande");
-    if (!d.location) return t("\"{{a}}\" : adresse de livraison requise", { a: menuName });
-    if (!d.phone && !order.userData?.phoneNumber)
+    // Description OU note vocale, et numero ; adresse facultative (memes regles que le backend).
+    if (!d.note?.trim() && !d.voiceNoteUri)
+      return t("\"{{a}}\" : description ou note vocale du lieu de livraison requise", { a: menuName });
+    if (!d.phone?.trim())
       return t("\"{{a}}\" : numéro de contact requis", { a: menuName });
     if (d.type === "time" && !d.time)
       return t("\"{{a}}\" : période de livraison requise", { a: menuName });

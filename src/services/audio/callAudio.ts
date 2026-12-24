@@ -17,6 +17,22 @@ export function blockedByCall(): boolean {
   return true;
 }
 
+const releases = new Set<() => void>();
+
+/**
+ * Un appel part d'ici : les notes vocales rendent le son et le micro AVANT lui. Sur
+ * iPhone, une lecture arretee ferme le son un instant plus tard, donc celui de l'appel.
+ */
+export const releaseSound = (): void => releases.forEach((release) => release());
+
+/** Abonne `release` a ce signal ; renvoie de quoi se desabonner. */
+export function onReleaseSound(release: () => void): () => void {
+  releases.add(release);
+  return () => {
+    releases.delete(release);
+  };
+}
+
 /** Son du telephone : micro ouvert (`record`) ou simple ecoute. Sans effet pendant un appel. */
 export async function setVoiceNoteMode(mode: "record" | "listen"): Promise<void> {
   if (inCall()) return;

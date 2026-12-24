@@ -6,7 +6,8 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from "expo-audio";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
+import { useOnCallStart } from "@/src/features/calls/hooks/useOnCallStart";
 import { blockedByCall, setVoiceNoteMode } from "./callAudio";
 
 /**
@@ -18,13 +19,16 @@ import { blockedByCall, setVoiceNoteMode } from "./callAudio";
  * hooks d'`expo-audio` au demontage : les ecrans n'ont plus de nettoyage a
  * faire (plus de `unloadAsync` / `stopAndUnloadAsync`).
  *
- * Pendant un appel, ni enregistrement ni lecture : voir `callAudio.ts`.
+ * Pendant un appel, ni enregistrement ni lecture (voir `callAudio.ts`) : celui en
+ * cours s'arrete quand l'appel sonne ou part, et ce qui est deja dit est garde.
  */
 
 /** Enregistrement d'une note vocale (qualite haute, m4a). */
 export function useVoiceNoteRecorder() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 500);
+  /** Note arretee par un appel, rendue au bouton d'arret. */
+  const kept = useRef<Promise<string | null> | null>(null);
 
   /**
    * Demande le micro puis demarre. `false` = permission refusee. Echoue pendant un
@@ -36,18 +40,31 @@ export function useVoiceNoteRecorder() {
     if (!granted) return false;
     await setVoiceNoteMode("record");
     await recorder.prepareToRecordAsync();
+    kept.current = null;
     recorder.record();
     return true;
   }, [recorder]);
 
-  /** Arrete et renvoie l'URI du fichier enregistre. */
-  const stop = useCallback(async (): Promise<string | null> => {
+  const finish = useCallback(async (): Promise<string | null> => {
     await recorder.stop();
     // iOS : en mode enregistrement, la lecture sort par l'ecouteur (volume
     // faible). On repasse en lecture seule des l'enregistrement termine.
     await setVoiceNoteMode("listen");
     return recorder.uri;
   }, [recorder]);
+
+  useOnCallStart(
+    useCallback(() => {
+      if (recorder.isRecording) kept.current = finish().catch(() => recorder.uri);
+    }, [recorder, finish]),
+  );
+
+  /** Arrete et renvoie l'URI du fichier enregistre. */
+  const stop = useCallback(async (): Promise<string | null> => {
+    const note = kept.current;
+    kept.current = null;
+    return note ?? finish();
+  }, [finish]);
 
   return {
     isRecording: state.isRecording,
@@ -83,6 +100,12 @@ export function useVoiceNotePlayer(uri: string | null | undefined) {
   }, [player, uri, status.isLoaded, finished]);
 
   const pause = useCallback(() => player.pause(), [player]);
+
+  useOnCallStart(
+    useCallback(() => {
+      if (player.playing) player.pause();
+    }, [player]),
+  );
 
   const toggle = useCallback(async () => {
     if (status.playing) pause();

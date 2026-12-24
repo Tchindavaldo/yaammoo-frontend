@@ -3,6 +3,7 @@ import { isCallActive, VoiceCall } from "@/modules/voice-call";
 import { apiErrorMessage } from "@/src/api/apiError";
 import { getDeviceId } from "@/src/features/notifications/services/deviceId";
 import { t } from "@/src/i18n";
+import { releaseSound } from "@/src/services/audio/callAudio";
 import { callRefusal, callService } from "./callService";
 
 /** `phone` : internet ne permet pas de joindre l'autre, on propose son numero. */
@@ -50,6 +51,7 @@ export async function startCall(orderId: string): Promise<StartCallResult> {
     };
   }
 
+  releaseSound();
   try {
     const deviceId = await getDeviceId();
     const credentials = await callService.start(orderId, deviceId);

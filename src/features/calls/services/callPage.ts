@@ -11,7 +11,7 @@ export function showingCallPage(orderId: string): () => void {
   };
 }
 
-/** Ouvre la page d'appel d'une commande depuis l'exterieur de l'app (lien, notification). */
+/** Page d'appel d'une commande : repli d'`OrderContactLink` quand l'app ne connait pas la commande. */
 export function openCallPage(orderId: string): void {
   if (shown !== orderId) openPage({ pathname: "/call/[orderId]", params: { orderId } });
 }
@@ -23,7 +23,7 @@ export function openCallPage(orderId: string): void {
 export const callOrderIdFromPath = (path: string): string | null =>
   /(?:^|\/)shop\/[^?#]+\?(?:[^#]*&)?call=([A-Za-z0-9_-]{6,})/.exec(path)?.[1] ?? null;
 
-/** Donnees d'une push « Appel manque » (posees par le backend). */
+/** « Appel manque » : push, ou ligne de la page Notifications (donnees posees par le backend). */
 interface MissedCallPush {
   type: "missed_call";
   orderId: string;
@@ -32,13 +32,3 @@ interface MissedCallPush {
 
 export const isMissedCallPush = (data: any): data is MissedCallPush =>
   data?.type === "missed_call" && !!data.orderId;
-
-/** Au lancement, le meme tap arrive deux fois (ecouteur, puis derniere reponse). */
-let handledTap: string | null = null;
-
-/** « Appel manque » touche : la page d'appel s'ouvre, rappeler est le but du tap. */
-export function openCallFromPush(push: MissedCallPush, tapId: string): void {
-  if (tapId === handledTap) return;
-  handledTap = tapId;
-  openCallPage(push.orderId);
-}

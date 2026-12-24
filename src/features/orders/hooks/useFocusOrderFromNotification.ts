@@ -1,30 +1,34 @@
 import { useEffect, useRef } from "react";
+import { SHEET_AFTER_PAGE_MS } from "@/src/services/openSheets";
 import { Commande } from "@/src/types";
 
 type Status = "pending" | "active" | "finished" | "delivered";
 
 /**
- * Tap sur une notification de commande (`/(tabs)/orders?orderId=`) : retrouve
- * la commande dans les listes par statut et appelle `open` avec son statut
- * RÉEL (la route du push peut être en retard sur l'état de la commande).
- * Une seule fois par orderId ; attend que les commandes soient chargées.
+ * Commande demandée par une notification ou un lien (`/(tabs)/orders?orderId=`) : la retrouve
+ * dans les listes par statut et appelle `open` avec son statut RÉEL (la route du push peut être
+ * en retard sur l'état de la commande). Attend les commandes, puis la page : une fiche ouverte
+ * pendant un changement de page est refusée par iOS. `open` doit effacer la demande de l'URL,
+ * sinon un remontage du panel rouvrirait la fiche.
  */
 export function useFocusOrderFromNotification(
   orderId: string | undefined,
   lists: Record<Status, Commande[]>,
   open: (status: Status, order: Commande) => void,
 ) {
-  const done = useRef<string | null>(null);
-  const openRef = useRef(open);
-  openRef.current = open;
+  const status = (Object.keys(lists) as Status[]).find((s) =>
+    lists[s].some((o) => o.id === orderId),
+  );
+  const latest = useRef({ lists, open });
   useEffect(() => {
-    if (!orderId || done.current === orderId) return;
-    for (const status of Object.keys(lists) as Status[]) {
-      const order = lists[status].find((o) => o.id === orderId);
-      if (!order) continue;
-      done.current = orderId;
-      openRef.current(status, order);
-      return;
-    }
-  }, [orderId, lists.pending, lists.active, lists.finished, lists.delivered]);
+    latest.current = { lists, open };
+  });
+  useEffect(() => {
+    if (!orderId || !status) return;
+    const timer = setTimeout(() => {
+      const order = latest.current.lists[status].find((o) => o.id === orderId);
+      if (order) latest.current.open(status, order);
+    }, SHEET_AFTER_PAGE_MS);
+    return () => clearTimeout(timer);
+  }, [orderId, status]);
 }

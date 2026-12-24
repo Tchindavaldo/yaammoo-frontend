@@ -2,8 +2,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { FullScreenCallsCard } from "@/src/features/calls/components/FullScreenCallsCard";
 import { useDriverName } from "@/src/features/calls/hooks/useDriverName";
-import { openFullScreenSettings, useOrderCall } from "@/src/features/calls/hooks/useOrderCall";
+import { useOrderCall } from "@/src/features/calls/hooks/useOrderCall";
 import { canCallAbout } from "@/src/features/calls/utils/orderContact";
 import { t, useLanguage } from "@/src/i18n";
 import { DS } from "@/src/theme/ds";
@@ -74,13 +75,7 @@ export function OrderContactTab({ order, unread, onMessage }: Props) {
         onPress={() => onMessage(driverName)}
       />
 
-      {available && fullScreenBlocked ? (
-        <TouchableOpacity onPress={openFullScreenSettings} hitSlop={8}>
-          <Text style={styles.setting}>
-            {t("Afficher les appels quand le téléphone est verrouillé")}
-          </Text>
-        </TouchableOpacity>
-      ) : null}
+      {available && fullScreenBlocked ? <FullScreenCallsCard /> : null}
     </View>
   );
 }
@@ -159,5 +154,4 @@ const styles = StyleSheet.create({
     backgroundColor: DS.accent,
   },
   badgeText: { fontSize: 11, fontWeight: "800", color: DS.bg },
-  setting: { fontSize: 12, fontWeight: "600", color: DS.accent, textAlign: "center", padding: 4 },
 });

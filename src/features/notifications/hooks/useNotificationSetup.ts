@@ -7,15 +7,16 @@ import { showToast } from "@/src/services/globalToast";
 import { isSupportChatOpen } from "../../support/services/openSupportThread";
 import { isChatPush, openChatFromPush } from "../../chat/services/chatNotifications";
 import { isChatOpen } from "../../chat/services/openChat";
-import { isMissedCallPush, openCallFromPush } from "../../calls/services/callPage";
+import { isMissedCallPush } from "../../calls/services/callPage";
+import { openOrderContact } from "../../calls/services/openOrderContact";
 import { useAuth } from "../../auth/context/AuthContext";
 import axios from "axios";
 import { Config } from "@/src/api/config";
-import { useRouter } from "expo-router";
+import { openPage } from "@/src/services/openPage";
 import { storage } from "@/src/utils/storage";
 import { Users } from "@/src/types";
 import { useNotificationContext } from "../context/NotificationContext";
-import { getNotificationRoute } from "../utils/notificationRouting";
+import { pushDataOf } from "../utils/pushData";
 import { auth } from "@/src/services/firebase";
 import { setPendingPushTap } from "../services/pendingPushTap";
 import { getDeviceId } from "../services/deviceId";
@@ -32,15 +33,15 @@ const inOpenChat = (data: any): boolean =>
 Notifications.setNotificationHandler({
   // Push destinée à un AUTRE compte que celui connecté : jamais affichée.
   handleNotification: async (n) => {
-    const target = (n.request.content.data as any)?.userId;
+    const data = pushDataOf(n.request);
     const me = auth.currentUser?.uid;
-    const mine = !target || !me || target === me;
+    const mine = !data.userId || !me || data.userId === me;
     // App ouverte : jamais de notification SYSTEME (comme WhatsApp) ; la notif s'affiche en
     // bandeau dans l'app (toast global, voir `receivedSub`). Hors de l'app : push systeme.
     const foreground = AppState.currentState === "active";
     return {
       shouldShowAlert: mine && !foreground,
-      shouldPlaySound: mine && !inOpenChat(n.request.content.data),
+      shouldPlaySound: mine && !inOpenChat(data),
       shouldSetBadge: mine,
       shouldShowBanner: mine && !foreground,
       shouldShowList: mine && !foreground,
@@ -49,9 +50,8 @@ Notifications.setNotificationHandler({
 });
 
 /** Push touchée → page Notifications + mini sheet de récap (jamais la page cible directement). */
-const openFromPush = (router: ReturnType<typeof useRouter>, data: any) => {
-  router.push("/(tabs)/notifications" as any);
-  if (!data) return;
+const openFromPush = (data: any) => {
+  openPage("/(tabs)/notifications");
   // Push d'un AUTRE compte (changement de compte sur ce téléphone) : rien à ouvrir.
   const me = auth.currentUser?.uid;
   if (data.userId && me && data.userId !== me) return;
@@ -68,25 +68,44 @@ const openFromPush = (router: ReturnType<typeof useRouter>, data: any) => {
   });
 };
 
+const LAST_TAP_KEY = "last_push_tap";
+let lastTap: string | null = null;
+
+/**
+ * Un tap = UNE ouverture. Au lancement, le même tap arrive deux fois (écouteur, puis dernière
+ * réponse), et Android le rejoue quand l'app fermée est relancée depuis les applications récentes.
+ */
+const isNewTap = async (id: string | undefined): Promise<boolean> => {
+  if (!id) return true;
+  if (id === lastTap) return false;
+  lastTap = id;
+  try {
+    if ((await storage.get(LAST_TAP_KEY)) === id) return false;
+    await storage.set(LAST_TAP_KEY, id);
+  } catch (e) {
+    console.warn("[Notifications] dernier tap non gardé", e);
+  }
+  return true;
+};
+
 /** Push touchée, app ouverte, en arrière-plan ou fermée. */
-const onPushTapped = (
-  router: ReturnType<typeof useRouter>,
-  response: Notifications.NotificationResponse,
-) => {
-  const { identifier, content } = response.notification.request;
-  const data = content.data as any;
+const onPushTapped = async (response: Notifications.NotificationResponse) => {
+  const { request } = response.notification;
+  if (!(await isNewTap(request.identifier))) return;
+  const data = pushDataOf(request);
   // Push d'un AUTRE compte : rien à ouvrir (compte pas encore connu au lancement : la page vérifie).
   const me = auth.currentUser?.uid;
-  const mine = !data?.userId || !me || data.userId === me;
+  const mine = !data.userId || !me || data.userId === me;
   if (isChatPush(data)) {
-    if (mine) openChatFromPush(data, identifier);
+    if (mine) openChatFromPush(data);
     return;
   }
+  // Appel manqué : la fiche de la commande, onglet « Contact ». Rappeler est le but du tap.
   if (isMissedCallPush(data)) {
-    if (mine) openCallFromPush(data, identifier);
+    if (mine) openOrderContact(data.orderId);
     return;
   }
-  openFromPush(router, { title: content.title, body: content.body, ...data });
+  openFromPush({ title: request.content.title, body: request.content.body, ...data });
 };
 
 /**
@@ -109,24 +128,21 @@ const nativeBuildHasSounds = (): boolean => {
 export const useNotificationSetup = () => {
   useLanguage();
   const { userData, setUserData } = useAuth();
-  const router = useRouter();
   // refresh n'est plus déclenché automatiquement — seul le pull-to-refresh manuel le déclenche.
   useNotificationContext();
 
   // Tap sur la notif (app background / foreground)
   useEffect(() => {
-    const responseSub = Notifications.addNotificationResponseReceivedListener((response) =>
-      onPushTapped(router, response),
-    );
+    const responseSub = Notifications.addNotificationResponseReceivedListener(onPushTapped);
 
     // Notif reçue app ouverte : pas de refresh auto (seul le pull-to-refresh le déclenche).
     // Le socket `newNotification` injecte déjà la notif dans le state.
     // Elle s'affiche en bandeau en haut de l'app (toast global), pas en notification systeme.
     const receivedSub = Notifications.addNotificationReceivedListener((n) => {
-      const { title, body, data } = n.request.content;
-      const target = (data as any)?.userId;
+      const { title, body } = n.request.content;
+      const data = pushDataOf(n.request);
       const me = auth.currentUser?.uid;
-      if (target && me && target !== me) return;
+      if (data.userId && me && data.userId !== me) return;
       if (AppState.currentState !== "active" || inOpenChat(data)) return;
       const text = [title, body].filter(Boolean).join(" : ");
       if (text) showToast(text, "info", 4000);
@@ -140,7 +156,7 @@ export const useNotificationSetup = () => {
     (async () => {
       try {
         const last = await Notifications.getLastNotificationResponseAsync();
-        if (last) onPushTapped(router, last);
+        if (last) await onPushTapped(last);
       } catch { }
     })();
 
@@ -148,7 +164,7 @@ export const useNotificationSetup = () => {
       responseSub.remove();
       receivedSub.remove();
     };
-  }, [router]);
+  }, []);
 
   /**
    * @param prompt false = aucune popup systeme : le jeton n'est lu que si la

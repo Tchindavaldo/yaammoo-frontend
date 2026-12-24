@@ -9,14 +9,19 @@ export function useSheetAnimation(visible: boolean) {
   const progress = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
   const [sheetH, setSheetH] = useState(600);
+  // Rouverte pendant sa fermeture : la fin de l'ancienne animation ne doit pas la demonter.
+  const wanted = useRef(visible);
 
   useEffect(() => {
+    wanted.current = visible;
     if (visible) {
       setMounted(true);
       progress.setValue(0);
       Animated.timing(progress, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     } else {
-      Animated.timing(progress, { toValue: 0, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setMounted(false));
+      Animated.timing(progress, { toValue: 0, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
+        if (!wanted.current) setMounted(false);
+      });
     }
   }, [visible, progress]);
 

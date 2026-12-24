@@ -1,6 +1,8 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import React, { useState, useMemo } from "react";
 import { View, Text, StyleSheet as RNStyleSheet } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { showUnread } from "@/src/features/chat/services/unreadWatch";
 import { useAuth } from "@/src/features/auth/context/AuthContext";
 import { useAuthGate } from "@/src/features/auth/context/AuthGateContext";
 import { GuestGate } from "@/src/features/auth/components/GuestGate";
@@ -28,6 +30,7 @@ export default function DriverScreen() {
     type: "success" | "error" | "info";
   } | null>(null);
   const [headerHeight, setHeaderHeight] = useState(70);
+  useFocusEffect(showUnread);
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [dateOptions, setDateOptions] = useState<DateOption[]>([]);

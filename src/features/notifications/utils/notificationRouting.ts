@@ -89,6 +89,8 @@ export const getNotificationIcon = (type?: string): string => {
       return "help-circle-outline";
     case "missed_call":
       return "call-outline";
+    case "chat_message":
+      return "chatbubble-ellipses-outline";
     case "driver_application":
       return "person-add-outline";
     case "driver_application_decided":

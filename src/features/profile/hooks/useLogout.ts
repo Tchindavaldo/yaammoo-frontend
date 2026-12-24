@@ -3,10 +3,9 @@
 // signOut → onAuthStateChanged → userData=null → l'ecran settings se DEMONTE.
 // isLoggingOut n'est jamais remis a false sur succes : le loader tourne
 // jusqu'au demontage (comme au login).
-import { VoiceCall } from "@/modules/voice-call";
 import { Config } from "@/src/api/config";
 import { useAuth } from "@/src/features/auth/context/AuthContext";
-import { callService } from "@/src/features/calls/services/callService";
+import { removeCallDevice } from "@/src/features/calls/services/callDevice";
 import { getDeviceId } from "@/src/features/notifications/services/deviceId";
 import { auth } from "@/src/services/firebase";
 import axios from "axios";
@@ -25,9 +24,7 @@ export function useLogout() {
       if (idToken) {
         const deviceId = await getDeviceId();
         // Ce telephone ne doit plus sonner pour ce compte. En parallele des push.
-        const callsOff = VoiceCall
-          ? callService.removeDevice(deviceId).catch(() => {})
-          : Promise.resolve();
+        const callsOff = removeCallDevice().catch(() => {});
         await axios.post(
           `${Config.apiUrl}/user/push-token/remove`,
           { deviceId },

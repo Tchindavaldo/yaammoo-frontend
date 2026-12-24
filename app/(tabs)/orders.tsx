@@ -6,8 +6,9 @@ import { TabHeader } from "@/src/components/molecules/TabHeader";
 import { GuestGate } from "@/src/features/auth/components/GuestGate";
 import { useAuthGate } from "@/src/features/auth/context/AuthGateContext";
 import { CartStatusPanel } from "@/src/features/orders/components/CartStatusPanel";
+import { showUnread } from "@/src/features/chat/services/unreadWatch";
 import { DS } from "@/src/theme/ds";
-import { useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { t, useLanguage } from "@/src/i18n";
 
 const STATUSES = ["pending", "active", "finished", "delivered"] as const;
@@ -20,6 +21,7 @@ export default function OrdersScreen() {
   useLanguage();
   const { isSignedIn } = useAuthGate();
   const [headerHeight, setHeaderHeight] = useState(70);
+  useFocusEffect(showUnread);
   // Deep-link `?section=` (notifications, home) : statut ouvert au montage.
   const { section, orderId } = useLocalSearchParams<{ section?: string; orderId?: string }>();
   const initialStatus = STATUSES.includes(section as any)

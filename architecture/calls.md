@@ -37,7 +37,8 @@ l'en-tête des pages) ramène à l'écran d'appel.
 - **Lien** `https://yaammoo.rauval.com/shop/<boutique>?call=<commande>`, envoyé au livreur sur
   WhatsApp : `app/+native-intent.tsx` (`callOrderIdFromPath`) ouvre la page d'appel par-dessus le
   home, ou par-dessus la page en cours. L'adresse est celle d'une boutique, déjà associée à l'app.
-- **Push `missed_call`** touchée : `openCallFromPush`, même page.
+- **Push `missed_call`** touchée : `openCallFromPush`, même page. L'appel manqué reste aussi dans la
+  page Notifications, donc sur la cloche de l'accueil.
 - **Rien ne part tout seul** : la page attend le bouton. Commande pas encore chargée : le bouton
   reste actif, le serveur dit si l'appel est permis.
 
@@ -46,7 +47,9 @@ l'en-tête des pages) ramène à l'écran d'appel.
 `startCall(orderId)` : micro autorisé → notes vocales coupées (`releaseSound`) → `POST /call` →
 `VoiceCall.startOutgoing(identifiants)`. À partir de là tout est natif. L'appelé est réveillé
 par une push VoIP (iPhone) ou un message Firebase (Android) ; app Android ouverte, le socket
-`callIncoming` fait relire `GET /call/incoming` (l'appel n'arrive jamais par le socket).
+`callIncoming` fait relire `GET /call/incoming` (l'appel n'arrive jamais par le socket). App ouverte
+pendant que ça sonne déjà : le serveur le signale dès que le téléphone a prouvé son compte
+([socket-events-client.md](./socket-events-client.md)). **L'app ne demande rien à l'ouverture.**
 
 ### Ce que voit l'appelant
 
@@ -82,11 +85,12 @@ par une push VoIP (iPhone) ou un message Firebase (Android) ; app Android ouvert
 
 | Fichier | Rôle |
 |---|---|
-| `context/CallContext.tsx` | `CallProvider` : configure le module, enregistre le téléphone (`POST /call/device`), relaie le socket. `useCalls()` → `available`, `snapshot`, `fullScreenBlocked` |
+| `context/CallContext.tsx` | `CallProvider` : configure le module, fait enregistrer le téléphone, relaie le socket. `useCalls()` → `available`, `snapshot`, `fullScreenBlocked` |
 | `hooks/useOrderCall.ts` | Bouton « Appeler » : appeler, revenir à l'appel, appeler par téléphone |
 | `hooks/useKnownOrder.ts` · `useDriverName.ts` | Commande déjà chargée (livreur ou client) · nom du livreur |
 | `hooks/useOnCallStart.ts` | Prévient l'écran courant qu'un appel prend le son |
 | `services/startCall.ts` · `callService.ts` | Lancement et messages de refus · HTTP `/call` |
+| `services/callDevice.ts` | « Ce téléphone sait sonner, à telle adresse » : `POST /call/device` **une seule fois**, gardé sur le téléphone, revérifié au plus une fois par semaine (ou si le compte, l'adresse ou la version change). Retiré à la déconnexion |
 | `services/callLabels.ts` | Textes traduits et couleurs `DS` donnés au natif |
 | `services/callPage.ts` | Lien d'appel, push « Appel manqué », page déjà à l'écran |
 | `components/CallPage.tsx` · `CallBar.tsx` | Page d'appel · rappel de l'appel en cours |
@@ -169,7 +173,7 @@ build : une OTA ne change pas un fichier natif.
 
 Les appels demandent une **nouvelle build** iPhone et Android, jamais une OTA.
 
-1. Serveur : migrations 111 et 112, `AGORA_APP_ID` et `AGORA_APP_CERTIFICATE`, `APNS_BUNDLE_ID` réel.
+1. Serveur : migrations 111, 112 et 113, `AGORA_APP_ID` et `AGORA_APP_CERTIFICATE`, `APNS_BUNDLE_ID` réel.
 2. Apple Developer, App ID `com.rauval.yaammoo` : cocher **Associated Domains** avant la build.
 3. Play Console : déclarer le service de premier plan (appel, micro) et le **plein écran**
    (motif : appels).

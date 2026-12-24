@@ -120,7 +120,8 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 - **Exceptions, livreur ↔ client** : un message (`type: chat_message`) ouvre directement la
   discussion ([chat-livreur-client.md](./chat-livreur-client.md)), un « Appel manqué »
   (`type: missed_call`) la page d'appel, sans rappeler tout seul ([calls.md](./calls.md)). Le même
-  tap, livré deux fois au lancement (écouteur puis dernière réponse), n'ouvre qu'une page.
+  tap, livré deux fois au lancement (écouteur puis dernière réponse), n'ouvre qu'une page. Les deux
+  sont aussi rangés dans la page Notifications : la cloche de l'accueil les compte.
 - Commande client : `orderId` est ajouté à la route (`/(tabs)/orders?section=…&orderId=…`) ;
   `CartStatusPanel` (hook `useFocusOrderFromNotification`) ouvre la fiche de CETTE
   commande sur son statut réel.
@@ -154,7 +155,7 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 | `order_cancel_by_merchant` | `/(tabs)/notifications` | User — annulation marchand |
 | `bonus` | `/(tabs)/settings?section=bonus` | User — bonus éligible (ouvre UserBonusSheet) |
 | `boutique_broadcast` | `/search?q=<shopName>` | User — annonce d'une boutique (image, chip « Voir la boutique », page Recherche sur la boutique) — voir [merchant-broadcast.md](./merchant-broadcast.md) |
-| `chat_message` | `/chat/[orderId]` (ouvert au tap, jamais rangé dans la page) | Livreur et client — message de la discussion |
+| `chat_message` | `/chat/[orderId]`, ouvert directement, depuis la push comme depuis la page (`openChatPage`) | Livreur et client — une ligne par discussion non lue, « lue » dès que la discussion s'ouvre (`useReadChatNotification`) |
 | `missed_call` | Tap sur la push : `/call/[orderId]`. Depuis la page Notifications, où il est rangé : la commande (`route` du backend : onglet Commandes pour le client, « Mes livraisons » pour le livreur) | Livreur et client — appel manqué |
 | *(inconnu)* | `/(tabs)/notifications` | Fallback |
 
@@ -357,7 +358,7 @@ uni**, uniquement app fermee.
 - SectionList groupée par jour (« Aujourd'hui », « Hier », jour de semaine, puis date) via `utils/groupNotificationsByDate.ts`, en-têtes non collants, avec `paddingTop: HEADER_HEIGHT` et **`progressViewOffset={HEADER_HEIGHT}`** pour que le spinner de pull-to-refresh soit visible sous le header (sinon masqué derrière le blur)
 - Pull-to-refresh → `refresh()` avec loader natif visible
 - Empty state : "Aucune notification"
-- Intègre `NotificationDetailSheet`
+- Intègre `NotificationDetailSheet`, sauf pour un message livreur ↔ client : le tap ouvre la discussion
 
 ### Switch « Notifications » — Settings
 **`app/(tabs)/settings.tsx`**, section Préférences.

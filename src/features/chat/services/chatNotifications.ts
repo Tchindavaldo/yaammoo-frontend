@@ -3,7 +3,7 @@ import { openPage } from "@/src/services/openPage";
 import type { ChatPair } from "../types/chat.types";
 import { chatKey, isChatOpen } from "./openChat";
 
-/** Donnees d'une push de message (posees par le backend). */
+/** Message annonce par une push, ou par une ligne de la page Notifications (donnees du backend). */
 interface ChatPush extends ChatPair {
   type: "chat_message";
   orderId: string;
@@ -13,18 +13,18 @@ interface ChatPush extends ChatPair {
 export const isChatPush = (data: any): data is ChatPush =>
   data?.type === "chat_message" && !!data.orderId && chatKey(data) !== null;
 
+/** La discussion s'ouvre directement : repondre est le but du tap. */
+export function openChatPage({ orderId, driverId, clientId }: ChatPush): void {
+  openPage({ pathname: "/chat/[orderId]", params: { orderId, driverId, clientId } });
+}
+
 /** Au lancement, le meme tap arrive deux fois (ecouteur, puis derniere reponse). */
 let handledTap: string | null = null;
 
-/** Push touchee : la discussion s'ouvre directement, repondre est le but du tap. */
 export function openChatFromPush(push: ChatPush, tapId: string): void {
   if (tapId === handledTap) return;
   handledTap = tapId;
-  if (isChatOpen(push)) return;
-  openPage({
-    pathname: "/chat/[orderId]",
-    params: { orderId: push.orderId, driverId: push.driverId, clientId: push.clientId },
-  });
+  if (!isChatOpen(push)) openChatPage(push);
 }
 
 /** Discussion a l'ecran : ses notifications restees sur le telephone n'annoncent plus rien. */

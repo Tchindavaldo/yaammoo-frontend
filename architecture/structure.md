@@ -138,15 +138,18 @@ src/features/
 ├── chat/                                # Chat LIVREUR <-> CLIENT (texte + notes vocales)
 │   ├── context/ChatContext.tsx          # Socket chatMessage, non lus par couple (useChatUnread)
 │   ├── services/                        # chatService (HTTP /chat) · conversationStore (messages + file d'envoi) ·
-│   │                                    #   openChat (discussion a l'ecran) · chatNotifications (push touchee)
-│   ├── hooks/                           # useConversation · useChatRecorder · useChatPlayer · useKeyboardOverlap
+│   │                                    #   openChat (discussion a l'ecran) · chatNotifications (notification touchee) ·
+│   │                                    #   unreadWatch (non lus demandes seulement sur un ecran de commandes)
+│   ├── hooks/                           # useConversation · useReadChatNotification · useChatRecorder · useChatPlayer ·
+│   │                                    #   useKeyboardOverlap
 │   └── components/                      # ChatScreen, en-tête (bouton d'appel), liste, bulles, notes vocales, composer
 │                                        #   Détail : architecture/chat-livreur-client.md
 │
 ├── calls/                               # Appels vocaux LIVREUR <-> CLIENT (l'écran d'appel est natif : modules/voice-call)
-│   ├── context/CallContext.tsx          # CallProvider : règle le module, enregistre le téléphone, relaie le socket (useCalls)
+│   ├── context/CallContext.tsx          # CallProvider : règle le module, relaie le socket (useCalls)
 │   ├── hooks/                           # useOrderCall (bouton « Appeler ») · useKnownOrder · useDriverName · useOnCallStart
-│   ├── services/                        # startCall · callService (HTTP /call) · callLabels (textes du natif) · callPage (lien, push)
+│   ├── services/                        # startCall · callService (HTTP /call) · callDevice (enregistrement du téléphone, une fois)
+│   │                                    #   · callLabels (textes du natif) · callPage (lien, push)
 │   ├── utils/orderContact.ts            # Qui peut écrire / appeler, selon la commande (mêmes règles que le serveur)
 │   └── components/                      # CallPage (app/call/[orderId]) · CallBar (rappel de l'appel en cours)
 │                                        #   Détail : architecture/calls.md
@@ -303,11 +306,14 @@ src/
 │   ├── fonts.ts                 # Police globale OTA (`FONT_THEME`), noms PostScript par graisse
 │   └── appFont.tsx              # Text/TextInput a police du theme + useAppFont (chargement)
 ├── types/                       # Commande, Menu, Livraison, User…
+├── hooks/useOnlineAccount.ts    # Compte connecte UNE FOIS le splash leve et la session confirmee : tout travail de fond du compte l'attend
 ├── utils/afterPaint.ts          # Appel natif differe apres affichage du rendu React (flash des squelettes)
 ├── utils/formatDistance.ts      # « 850 m » / « 1,2 km » (home + suivi livraison)
 └── services/
     ├── socket.ts               # Singleton socketService (socket.io-client, connexion, payment handler)
     ├── paymentLock.ts          # Verrou du paiement en cours : rouvre son sheet (cf. payment.md)
+    ├── useSocketAccount.ts     # Compte de la connexion : preuve en arriere-plan, fermeture au changement de compte
+    ├── socketProof.ts          # Preuve du compte (`prove_user`), exigee pour le chat et les appels en direct
     ├── useSocketEvents.ts      # Hook global : abonne aux events socket + dispatch vers contexts
     ├── socketHandlers/         # Handlers sortis de useSocketEvents (R4) : catalogEvents (menus, boutiques),
     │                           #   bonusWalletEvents (transactions, bonus, wallet), logEvent

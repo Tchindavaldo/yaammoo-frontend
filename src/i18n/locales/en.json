@@ -1526,5 +1526,6 @@
   "Impossible d'ouvrir WhatsApp": "Could not open WhatsApp",
   "{{a}} commandes futures": "{{a}} upcoming orders",
   "1 commande future": "1 upcoming order",
-  "Commande déjà passée au restaurant : elle ne peut plus être annulée.": "Order already sent to the restaurant: it can no longer be cancelled."
+  "Commande déjà passée au restaurant : elle ne peut plus être annulée.": "Order already sent to the restaurant: it can no longer be cancelled.",
+  "Non envoyé. Touchez pour réessayer.": "Not sent. Tap to try again."
 }

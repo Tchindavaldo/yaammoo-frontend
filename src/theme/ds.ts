@@ -55,6 +55,8 @@ export const DS = {
   onInkMuted: "rgba(255,255,255,0.68)",
   onInkFill: "rgba(255,255,255,0.12)",
   onInkLine: "rgba(255,255,255,0.08)",
+  /** Texte secondaire sur l'orange de marque (heure dans une bulle de chat). */
+  onAccentMuted: "rgba(255,255,255,0.8)",
   /** Placeholder sur fond sombre. */
   onInkFaint: "rgba(255,255,255,0.5)",
   /** Capsule de saisie sombre posee dans un pied de sheet. */

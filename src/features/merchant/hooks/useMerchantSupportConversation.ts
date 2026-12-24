@@ -1,6 +1,6 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { socketService } from "@/src/services/socket";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { merchantSupportService } from "../services/merchantSupportService";
 import type {
   MerchantSupportMessage,
@@ -8,6 +8,14 @@ import type {
 } from "../types/merchantSupport.types";
 import { t, useLanguage } from "@/src/i18n";
 import { playChatSound } from "@/src/services/audio/chatSound";
+import {
+  confirmMessage,
+  failMessage,
+  newLocalId,
+  receiveMessage,
+  resendMessage,
+} from "@/src/services/chat/outgoingMessages";
+import { showToast } from "@/src/services/globalToast";
 
 interface Options {
   /** Compte marchand connecté ; sans lui aucune réponse n'est possible. */
@@ -20,6 +28,9 @@ interface Options {
 /**
  * Conversation vue par la boutique : messages, réponse, temps réel.
  * La boutique ne crée jamais de fil — elle répond seulement.
+ *
+ * Envoi INSTANTANÉ (architecture/chat-envoi-instantane.md) : la bulle est
+ * affichée au tap, l'appel réseau part ensuite, un message à la fois.
  */
 export const useMerchantSupportConversation = ({
   userId,
@@ -29,8 +40,19 @@ export const useMerchantSupportConversation = ({
   useLanguage();
   const [messages, setMessages] = useState<MerchantSupportMessage[]>([]);
   const [loading, setLoading] = useState(false);
-  const [sending, setSending] = useState(false);
+  /** Échec du chargement. Une réponse non partie se lit sur sa bulle (`status`). */
   const [error, setError] = useState<string | null>(null);
+  /** File d'envoi : les réponses arrivent au serveur dans l'ordre où elles sont écrites. */
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingRef = useRef(new Set<string>());
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,13 +87,10 @@ export const useMerchantSupportConversation = ({
       threadId?: string;
       message?: MerchantSupportMessage;
     }) => {
-      if (!data?.message || data.threadId !== thread.id) return;
-      if (data.message.author === "user") playChatSound();
-      setMessages((prev) =>
-        prev.some((m) => m.id === data.message!.id)
-          ? prev
-          : [...prev, data.message!]
-      );
+      const message = data?.message;
+      if (!message || data.threadId !== thread.id) return;
+      if (message.author === "user") playChatSound();
+      setMessages((prev) => receiveMessage(prev, message, message.author === "support"));
     };
     socket.on("support.message", onMessage);
     return () => {
@@ -79,35 +98,73 @@ export const useMerchantSupportConversation = ({
     };
   }, [thread.id]);
 
-  /** @returns true si la réponse est partie. */
-  const send = useCallback(
-    async (text: string) => {
-      const body = text.trim();
-      if (!body || !userId || sending) return false;
-
-      setSending(true);
-      setError(null);
+  /** Appel réseau d'une réponse déjà affichée. Ne lève jamais. */
+  const deliver = useCallback(
+    async (localId: string, text: string) => {
+      if (!userId) return;
       try {
-        const res = await merchantSupportService.reply(thread.id, {
-          userId,
-          text: body,
-        });
-        // Le socket renvoie le même message : on deduplique par id.
-        setMessages((prev) =>
-          prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
-        );
+        const res = await merchantSupportService.reply(thread.id, { userId, text });
+        setMessages((prev) => confirmMessage(prev, localId, res.message));
         onThreadUpdated?.(res.thread);
-        return true;
       } catch (e: any) {
         console.error("useMerchantSupportConversation send:", e?.message || e);
-        setError(t("Message non envoyé, réessayez"));
-        return false;
+        setMessages((prev) => failMessage(prev, localId));
+        // Écran déjà quitté : la bulle « Non envoyé » ne se voit plus.
+        if (!mountedRef.current) showToast(t("Message non envoyé, réessayez"), "error");
       } finally {
-        setSending(false);
+        pendingRef.current.delete(localId);
       }
     },
-    [userId, sending, thread.id, onThreadUpdated]
+    [userId, thread.id, onThreadUpdated],
   );
 
-  return { messages, loading, sending, error, send };
+  const enqueue = useCallback(
+    (localId: string, text: string) => {
+      pendingRef.current.add(localId);
+      queueRef.current = queueRef.current.then(() => deliver(localId, text));
+    },
+    [deliver],
+  );
+
+  /**
+   * Affiche la réponse tout de suite, puis l'envoie.
+   * @returns false si rien n'a pu partir (texte vide, compte absent).
+   */
+  const send = useCallback(
+    (text: string): boolean => {
+      const body = text.trim();
+      if (!body || !userId) return false;
+
+      const localId = newLocalId();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: localId,
+          localId,
+          author: "support",
+          text: body,
+          createdAt: new Date().toISOString(),
+          status: "sending",
+        },
+      ]);
+      enqueue(localId, body);
+      return true;
+    },
+    [userId, enqueue],
+  );
+
+  /** Tap sur une bulle « Non envoyé ». */
+  const retry = useCallback(
+    (message: MerchantSupportMessage) => {
+      const { localId } = message;
+      if (!userId || !localId || message.status !== "failed") return;
+      // Second tap avant le rendu : l'envoi est déjà reparti.
+      if (pendingRef.current.has(localId)) return;
+      setMessages((prev) => resendMessage(prev, localId));
+      enqueue(localId, message.text);
+    },
+    [userId, enqueue],
+  );
+
+  return { messages, loading, error, send, retry };
 };

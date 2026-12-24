@@ -1,9 +1,11 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { Theme } from "@/src/theme";
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { DS } from "@/src/theme/ds";
+import { Ionicons } from "@expo/vector-icons";
+import React, { useEffect, useRef } from "react";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import type { MerchantSupportMessage } from "../../types/merchantSupport.types";
-import { dateLocale, useLanguage } from "@/src/i18n";
+import { dateLocale, t, useLanguage } from "@/src/i18n";
 
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString(dateLocale(), {
@@ -11,26 +13,71 @@ const formatTime = (iso: string) =>
     minute: "2-digit",
   });
 
+interface Props {
+  message: MerchantSupportMessage;
+  /** Tap sur une réponse non envoyée. */
+  onRetry?: (message: MerchantSupportMessage) => void;
+}
+
 /**
  * Bulle de message côté MARCHAND : la boutique (`support`) est à droite en
  * accent, le client (`user`) à gauche en gris — inverse du rendu client.
+ * Une réponse qu'on vient d'écrire monte depuis la saisie dès le tap ; l'horloge
+ * devient une coche quand le serveur l'a enregistrée.
  */
-export const MerchantSupportBubble: React.FC<{
-  message: MerchantSupportMessage;
-}> = ({ message }) => {
+export const MerchantSupportBubble: React.FC<Props> = ({ message, onRetry }) => {
   useLanguage();
   const mine = message.author === "support";
+  const failed = message.status === "failed";
+  const rise = useRef(new Animated.Value(message.status === "sending" ? 0 : 1)).current;
+
+  useEffect(() => {
+    Animated.timing(rise, {
+      toValue: 1,
+      duration: 170,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [rise]);
+
   return (
-    <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
-      <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
-        <Text style={[styles.text, mine && styles.textMine]}>
-          {message.text}
-        </Text>
-        <Text style={[styles.time, mine && styles.timeMine]}>
-          {formatTime(message.createdAt)}
-        </Text>
-      </View>
-    </View>
+    <Animated.View
+      style={[
+        styles.row,
+        mine ? styles.rowMine : styles.rowTheirs,
+        {
+          opacity: rise.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
+          transform: [
+            { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
+          ],
+        },
+      ]}
+    >
+      <Pressable
+        style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+        disabled={!failed}
+        onPress={() => onRetry?.(message)}
+      >
+        <Text style={[styles.text, mine && styles.textMine]}>{message.text}</Text>
+        <View style={styles.meta}>
+          <Text style={[styles.time, mine && styles.timeMine]}>
+            {formatTime(message.createdAt)}
+          </Text>
+          {mine ? (
+            <Ionicons
+              name={
+                failed ? "alert-circle" : message.status === "sending" ? "time-outline" : "checkmark"
+              }
+              size={12}
+              color={DS.onAccentMuted}
+            />
+          ) : null}
+        </View>
+      </Pressable>
+      {failed ? (
+        <Text style={styles.failed}>{t("Non envoyé. Touchez pour réessayer.")}</Text>
+      ) : null}
+    </Animated.View>
   );
 };
 
@@ -54,11 +101,14 @@ const styles = StyleSheet.create({
   },
   text: { fontSize: 14.5, lineHeight: 20, color: Theme.colors.dark },
   textMine: { color: Theme.colors.white },
-  time: {
+  meta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
     marginTop: 3,
-    fontSize: 10.5,
-    color: Theme.colors.gray[600],
     alignSelf: "flex-end",
   },
-  timeMine: { color: "rgba(255,255,255,0.8)" },
+  time: { fontSize: 10.5, color: Theme.colors.gray[600] },
+  timeMine: { color: DS.onAccentMuted },
+  failed: { marginTop: 3, fontSize: 11.5, color: DS.danger },
 });

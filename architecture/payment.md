@@ -285,8 +285,10 @@ propre logique, **isolée de useCheckout** (données propres, aucun partage).
     ferme qu'à la **fin** de la transaction, succès **comme erreur**
     (`useGroupedDetailCapsule`).
 
+- **Lieu OBLIGATOIRE** : description (`note`), OU adresse GPS avec note vocale ; la tuile
+  « Lieu » n'est remplie qu'à cette condition.
 - **Note vocale enregistrée SUR PLACE** — `GroupedLocationOverlay.tsx` porte un
-  bouton micro à gauche de son bouton de validation : un appui démarre
+  bouton micro (`GroupedVoiceNoteButton.tsx`) à gauche de son bouton de validation : un appui démarre
   l'enregistrement (bouton rouge « stop »), le suivant l'arrête et remonte l'URI
   via `onVoiceNoteChange`, un appui long efface la note. L'overlay du lieu ne se
   ferme à aucun moment, l'adresse saisie n'est donc jamais perdue.

@@ -1,5 +1,6 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
-import { createAudioPlayer, type AudioPlayer, type AudioStatus } from "expo-audio";
+import type { SharedObject } from "expo";
+import { createAudioPlayer, type AudioEvents, type AudioPlayer, type AudioStatus } from "expo-audio";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnCallStart } from "@/src/features/calls/hooks/useOnCallStart";
 import { t, useLanguage } from "@/src/i18n";
@@ -26,6 +27,14 @@ const nextPhase = (current: ChatTrack["phase"], status: AudioStatus): ChatTrack[
   // Rechargement en cours de lecture : elle reprend toute seule.
   return current === "loading" || status.isBuffering ? "loading" : "paused";
 };
+
+/**
+ * Evenements du lecteur. Un `AudioPlayer` EST un `SharedObject`, mais expo-audio
+ * prend ce type dans `expo-modules-core`, que TypeScript ne trouve pas (range
+ * dans `expo`) : on le reprend ici depuis `expo`. Aucun effet a l'execution.
+ */
+type PlayerEvents = InstanceType<SharedObject<AudioEvents>>;
+const eventsOf = (player: AudioPlayer) => player as unknown as PlayerEvents;
 
 /**
  * Lecteur UNIQUE d'une conversation : toucher une autre note arrete la
@@ -77,7 +86,7 @@ export function useChatPlayer() {
       };
       timerRef.current = setTimeout(fail, LOAD_TIMEOUT_MS);
 
-      player.addListener("playbackStatusUpdate", (status: AudioStatus) => {
+      eventsOf(player).addListener("playbackStatusUpdate", (status) => {
         const current = trackRef.current;
         if (playerRef.current !== player || !current) return;
         if (status.error) return fail();

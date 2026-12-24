@@ -25,6 +25,7 @@ import { t, useLanguage } from "@/src/i18n";
 import { useActivateFastFoods } from "@/src/features/restaurants/context/FastFoodContext";
 import { canSeeOrders } from "@/src/features/staff/components/WorkOrdersScreen";
 import { showToast } from "@/src/services/globalToast";
+import { onPagesReady } from "@/src/services/openPage";
 import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeContext";
 
 export default function TabLayout() {
@@ -75,6 +76,9 @@ function TabLayoutInner() {
     }, 3000);
     return () => clearTimeout(timer);
   }, [router]);
+
+  // Page demandee de l'exterieur (message touche, app fermee) : ouverte des que les onglets existent.
+  useEffect(() => onPagesReady(), []);
 
   return (
     <LegalProvider>

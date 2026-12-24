@@ -5,9 +5,9 @@ import * as Device from "expo-device";
 import { AppState, Platform } from "react-native";
 import { showToast } from "@/src/services/globalToast";
 import { isSupportChatOpen } from "../../support/services/openSupportThread";
-
-/** Notification du support (type `Support`) alors que le chat est ouvert : rien a montrer. */
-const inOpenSupportChat = (data: any): boolean => data?.type === "Support" && isSupportChatOpen();
+import { isChatPush, openChatFromPush } from "../../chat/services/chatNotifications";
+import { isChatOpen } from "../../chat/services/openChat";
+import { isMissedCallPush, openCallFromPush } from "../../calls/services/callPage";
 import { useAuth } from "../../auth/context/AuthContext";
 import axios from "axios";
 import { Config } from "@/src/api/config";
@@ -25,6 +25,10 @@ import {
 } from "../services/notificationPermission";
 import { t, useLanguage } from "@/src/i18n";
 
+/** Message d'une discussion DEJA a l'ecran (support, livreur <-> client) : rien a montrer. */
+const inOpenChat = (data: any): boolean =>
+  (data?.type === "Support" && isSupportChatOpen()) || (isChatPush(data) && isChatOpen(data));
+
 Notifications.setNotificationHandler({
   // Push destinée à un AUTRE compte que celui connecté : jamais affichée.
   handleNotification: async (n) => {
@@ -36,7 +40,7 @@ Notifications.setNotificationHandler({
     const foreground = AppState.currentState === "active";
     return {
       shouldShowAlert: mine && !foreground,
-      shouldPlaySound: mine && !inOpenSupportChat(n.request.content.data),
+      shouldPlaySound: mine && !inOpenChat(n.request.content.data),
       shouldSetBadge: mine,
       shouldShowBanner: mine && !foreground,
       shouldShowList: mine && !foreground,
@@ -62,6 +66,27 @@ const openFromPush = (router: ReturnType<typeof useRouter>, data: any) => {
     isRead: true,
     createdAt: new Date().toISOString(),
   });
+};
+
+/** Push touchée, app ouverte, en arrière-plan ou fermée. */
+const onPushTapped = (
+  router: ReturnType<typeof useRouter>,
+  response: Notifications.NotificationResponse,
+) => {
+  const { identifier, content } = response.notification.request;
+  const data = content.data as any;
+  // Push d'un AUTRE compte : rien à ouvrir (compte pas encore connu au lancement : la page vérifie).
+  const me = auth.currentUser?.uid;
+  const mine = !data?.userId || !me || data.userId === me;
+  if (isChatPush(data)) {
+    if (mine) openChatFromPush(data, identifier);
+    return;
+  }
+  if (isMissedCallPush(data)) {
+    if (mine) openCallFromPush(data, identifier);
+    return;
+  }
+  openFromPush(router, { title: content.title, body: content.body, ...data });
 };
 
 /**
@@ -90,10 +115,9 @@ export const useNotificationSetup = () => {
 
   // Tap sur la notif (app background / foreground)
   useEffect(() => {
-    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const content = response.notification.request.content;
-      openFromPush(router, { title: content.title, body: content.body, ...(content.data as any) });
-    });
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) =>
+      onPushTapped(router, response),
+    );
 
     // Notif reçue app ouverte : pas de refresh auto (seul le pull-to-refresh le déclenche).
     // Le socket `newNotification` injecte déjà la notif dans le state.
@@ -103,7 +127,7 @@ export const useNotificationSetup = () => {
       const target = (data as any)?.userId;
       const me = auth.currentUser?.uid;
       if (target && me && target !== me) return;
-      if (AppState.currentState !== "active" || inOpenSupportChat(data)) return;
+      if (AppState.currentState !== "active" || inOpenChat(data)) return;
       const text = [title, body].filter(Boolean).join(" : ");
       if (text) showToast(text, "info", 4000);
     });
@@ -116,10 +140,7 @@ export const useNotificationSetup = () => {
     (async () => {
       try {
         const last = await Notifications.getLastNotificationResponseAsync();
-        if (last) {
-          const content = last.notification.request.content;
-          openFromPush(router, { title: content.title, body: content.body, ...(content.data as any) });
-        }
+        if (last) onPushTapped(router, last);
       } catch { }
     })();
 

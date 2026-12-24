@@ -1,11 +1,19 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { Theme } from "@/src/theme";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { Toast } from "@/src/components/Toast";
 import { useKeyboardOffset } from "../hooks/useKeyboardOffset";
 import { useSupportConversation } from "../hooks/useSupportConversation";
 import type { SupportThread, SupportTopic } from "../types/support.types";
+import { messageKey } from "@/src/services/chat/outgoingMessages";
 import { SupportComposer } from "./SupportComposer";
 import { SupportMessageBubble } from "./SupportMessageBubble";
 import { SupportMessagesSkeleton } from "./SupportMessagesSkeleton";
@@ -48,16 +56,19 @@ export const SupportChatView: React.FC<Props> = ({
   const [topic, setTopic] = useState<SupportTopic | null>(thread?.topic ?? null);
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<ScrollView>(null);
+  /** Faux au premier affichage du fil : on se place en bas sans défiler. */
+  const settled = useRef(false);
+  const listHeight = useRef(0);
   const paddingBottom = useKeyboardOffset(bottomInset + 10);
   const [toast, setToast] = useState<string | null>(null);
 
   const {
     messages,
     loading,
-    sending,
     error,
     typing,
     send: sendMessage,
+    retry,
   } = useSupportConversation({
     userId,
     thread,
@@ -73,19 +84,27 @@ export const SupportChatView: React.FC<Props> = ({
     onTopicChange?.(topic);
   }, [topic, onTopicChange]);
 
-  // L'erreur d'envoi remonte du hook : on la montre en toast, une seule fois.
+  // Fil (re)chargé : on se replace en bas sans défiler toute la conversation.
+  useEffect(() => {
+    if (loading) settled.current = false;
+  }, [loading]);
+
+  // Échec du chargement : toast. Un envoi raté se voit sur sa bulle.
   useEffect(() => {
     if (error) setToast(error);
   }, [error]);
 
-  const send = async () => {
-    const text = draft.trim();
-    if (!text) return;
-    // Vidé d'emblée pour que la saisie reste fluide ; restauré si l'envoi échoue.
-    setDraft("");
-    const ok = await sendMessage(text, topic, fastFoodId);
-    if (!ok) setDraft(text);
-    else requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+  // Instantané : la bulle est affichée et la saisie vidée dans le même rendu,
+  // sans attendre le serveur (cf. `useSupportConversation`).
+  const send = () => {
+    if (sendMessage(draft, topic, fastFoodId)) setDraft("");
+  };
+
+  // Le clavier s'ouvre : la liste rétrécit, les derniers messages restent en vue.
+  const onListLayout = (e: LayoutChangeEvent) => {
+    const { height } = e.nativeEvent.layout;
+    if (height < listHeight.current) scrollRef.current?.scrollToEnd({ animated: false });
+    listHeight.current = height;
   };
 
   // Ouverture d'un fil existant : tant que le GET tourne, on ne montre QUE le
@@ -106,9 +125,11 @@ export const SupportChatView: React.FC<Props> = ({
         style={styles.flex}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() =>
-          scrollRef.current?.scrollToEnd({ animated: false })
-        }
+        onLayout={onListLayout}
+        onContentSizeChange={() => {
+          scrollRef.current?.scrollToEnd({ animated: settled.current });
+          settled.current = true;
+        }}
       >
         {messages.length === 0 ? (
           <View style={styles.empty}>
@@ -124,7 +145,9 @@ export const SupportChatView: React.FC<Props> = ({
             </Text>
           </View>
         ) : (
-          messages.map((m) => <SupportMessageBubble key={m.id} message={m} />)
+          messages.map((m) => (
+            <SupportMessageBubble key={messageKey(m)} message={m} onRetry={retry} />
+          ))
         )}
         {typing ? <SupportTypingBubble /> : null}
       </ScrollView>
@@ -139,17 +162,11 @@ export const SupportChatView: React.FC<Props> = ({
           value={draft}
           onChangeText={setDraft}
           onSend={send}
-          disabled={!topic || sending}
+          disabled={!topic}
           placeholder={
             topic ? t("Écrire un message…") : t("Sélectionnez d'abord un objet")
           }
-          onBlockedPress={() =>
-            setToast(
-              topic
-                ? t("Envoi en cours…")
-                : t("Vous devez d'abord sélectionner un objet")
-            )
-          }
+          onBlockedPress={() => setToast(t("Vous devez d'abord sélectionner un objet"))}
         />
       </Animated.View>
 

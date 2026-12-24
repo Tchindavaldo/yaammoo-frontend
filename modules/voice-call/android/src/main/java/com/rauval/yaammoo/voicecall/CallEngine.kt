@@ -47,9 +47,11 @@ internal class CallEngine(private val context: Context, private val listener: Li
   /** @return faux si le SDK ne demarre pas sur ce telephone. */
   fun join(credentials: CallCredentials): Boolean {
     if (engine != null) return true
+    // Lu HORS du bloc : dans `apply`, `context` serait celui de RtcEngineConfig, encore vide.
+    val app = context.applicationContext
     return try {
       val config = RtcEngineConfig().apply {
-        mContext = context.applicationContext
+        mContext = app
         mAppId = credentials.appId
         mEventHandler = handler
         mChannelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION

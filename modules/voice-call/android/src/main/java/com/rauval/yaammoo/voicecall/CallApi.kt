@@ -61,7 +61,7 @@ internal class CallApi(private val config: CallConfig, private val credentials: 
       val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
       val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
       if (code !in 200..299) Log.w(TAG, "$route refuse ($code ${json.optString("code")})")
-      CallReply(code, json.optString("code").ifEmpty { null }, json.optJSONObject("data")?.let(ServerCallState::from))
+      CallReply(code, json.optString("code").ifEmpty { null }, json.optJSONObject("data")?.let { ServerCallState.from(it) })
     } catch (error: IOException) {
       Log.w(TAG, "$route sans reponse : ${error.javaClass.simpleName}")
       NO_ANSWER

@@ -70,6 +70,9 @@ pendant que ça sonne déjà : le serveur le signale dès que le téléphone a p
   Refus `callee_unreachable` du serveur : le bouton est proposé tout de suite, sans écran d'appel.
 - Le résultat reste affiché 1,8 s puis l'écran se ferme, sauf si l'appel par téléphone est proposé.
 
+- **Le client ne voit jamais le nom du livreur pendant l'appel** : seulement « Votre livreur ». Le
+  serveur envoie `peerName` vide, le natif affiche alors le rôle. Le livreur voit le nom du client.
+
 ### Délais (identiques sur les deux systèmes)
 
 | Quoi | Durée |

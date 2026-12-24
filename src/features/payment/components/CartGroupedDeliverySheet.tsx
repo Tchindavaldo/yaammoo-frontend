@@ -149,8 +149,8 @@ export const CartGroupedDeliverySheet: React.FC<
       const manque =
         delivery.type === "aucune"
           ? null
-          : !delivery.note?.trim() && !delivery.voiceNoteUri
-            ? t("Ajoutez une description ou une note vocale du lieu de livraison")
+          : !delivery.note?.trim() && !(delivery.address && delivery.voiceNoteUri)
+            ? t("Ajoutez une description, ou une adresse avec une note vocale")
             : !delivery.phone
               ? t("Indiquez un numéro de contact")
               : delivery.type === "standard" && !delivery.hour
@@ -290,8 +290,8 @@ export const CartGroupedDeliverySheet: React.FC<
       return;
     }
     if (step === 3 && delivery.type !== "aucune") {
-      const manque = !delivery.note?.trim() && !delivery.voiceNoteUri
-        ? t("Ajoutez une description ou une note vocale du lieu de livraison")
+      const manque = !delivery.note?.trim() && !(delivery.address && delivery.voiceNoteUri)
+        ? t("Ajoutez une description, ou une adresse avec une note vocale")
         : !delivery.phone
           ? t("Indiquez un numéro de contact")
           : delivery.type === "standard" && !delivery.hour

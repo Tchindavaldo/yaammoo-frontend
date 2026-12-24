@@ -45,9 +45,9 @@ export const buildSegmentTiles = (a: Args): SegmentTile[] => {
       icon: "location-outline",
       label: tr("Lieu"),
       recapLabel: tr("Lieu de livraison"),
-      // Rempli = description OU note vocale : l'adresse GPS seule ne suffit pas.
-      value: delivery.address || delivery.note?.trim() || (delivery.voiceNoteUri ? tr("Note vocale") : tr("À remplir")),
-      filled: !!(delivery.note?.trim() || delivery.voiceNoteUri),
+      // Rempli = description, OU adresse avec note vocale.
+      value: delivery.address || delivery.note?.trim() || tr("À remplir"),
+      filled: !!(delivery.note?.trim() || (delivery.address && delivery.voiceNoteUri)),
       onPress: a.onOpenLocation,
     });
   } else {

@@ -172,9 +172,9 @@ export const GroupedLocationOverlay: React.FC<GroupedLocationOverlayProps> = ({
       Keyboard.dismiss();
       return;
     }
-    // Description OU note vocale obligatoire : la position GPS seule ne suffit pas.
-    if (!localNote.trim() && !hasVoiceNote) {
-      setValidationError(t("Ajoutez une description ou une note vocale du lieu de livraison"));
+    // Description, OU position GPS avec note vocale.
+    if (!localNote.trim() && !(localAddress.trim() && hasVoiceNote)) {
+      setValidationError(t("Ajoutez une description, ou une adresse avec une note vocale"));
       return;
     }
     setValidationError(null);

@@ -43,16 +43,16 @@ export async function startCall(orderId: string): Promise<StartCallResult> {
     return { ok: false, message: refusalMessage("caller_busy") };
   }
 
-  const { granted } = await requestRecordingPermissionsAsync();
-  if (!granted) {
-    return {
-      ok: false,
-      message: t("Autorisez le micro dans les réglages du téléphone pour appeler."),
-    };
-  }
-
-  releaseSound();
+  // Tout est dans le `try` : une erreur laissee passer bloquerait le bouton « Appeler ».
   try {
+    const { granted } = await requestRecordingPermissionsAsync();
+    if (!granted) {
+      return {
+        ok: false,
+        message: t("Autorisez le micro dans les réglages du téléphone pour appeler."),
+      };
+    }
+    releaseSound();
     const deviceId = await getDeviceId();
     const credentials = await callService.start(orderId, deviceId);
     if (await VoiceCall.startOutgoing(credentials)) return { ok: true };

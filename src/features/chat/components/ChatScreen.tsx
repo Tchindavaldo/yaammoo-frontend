@@ -108,7 +108,7 @@ export const ChatScreen: React.FC<Props> = ({ orderId, driverId, clientId, name,
           <Text style={styles.centerText}>{error}</Text>
           <TouchableOpacity
             style={styles.retry}
-            onPress={() => conversation.open(orderId)}
+            onPress={() => conversation.open()}
             activeOpacity={0.85}
           >
             <Text style={styles.retryText}>{t("Réessayer")}</Text>

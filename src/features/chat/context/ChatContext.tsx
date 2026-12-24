@@ -10,11 +10,14 @@ import React, {
 } from "react";
 import { AppState } from "react-native";
 import { useAuth } from "@/src/features/auth/context/AuthContext";
+import { useOnlineAccount } from "@/src/hooks/useOnlineAccount";
 import { useResetOnUserChange } from "@/src/hooks/useResetOnUserChange";
 import { socketService } from "@/src/services/socket";
+import { onSocketProven } from "@/src/services/socketProof";
 import { chatService } from "../services/chatService";
 import { clearConversations, receiveChatMessage } from "../services/conversationStore";
 import { chatKey, isChatOpen } from "../services/openChat";
+import { isUnreadShown, onUnreadShown } from "../services/unreadWatch";
 import type { ChatMessageEvent, ChatPair } from "../types/chat.types";
 
 interface ChatContextValue {
@@ -24,7 +27,7 @@ interface ChatContextValue {
   markSeen: (pair: ChatPair) => void;
 }
 
-/** Au demarrage et au retour dans l'app, plusieurs signaux arrivent ensemble : une seule lecture. */
+/** Allers-retours rapides entre les pages : une seule lecture. */
 const REFRESH_GAP_MS = 3_000;
 
 const ChatContext = createContext<ChatContextValue | undefined>(undefined);
@@ -38,6 +41,7 @@ const ChatContext = createContext<ChatContextValue | undefined>(undefined);
 export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { userData } = useAuth();
   const userId = userData?.uid;
+  const onlineId = useOnlineAccount();
   const [unread, setUnread] = useState<Record<string, number>>({});
   const refreshedAt = useRef(0);
 
@@ -47,8 +51,10 @@ export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     clearConversations();
   });
 
+  /** Rien ne part tant qu'aucun ecran de commandes n'est devant (`unreadWatch.ts`). */
   const refresh = useCallback(async () => {
-    if (!userId || Date.now() - refreshedAt.current < REFRESH_GAP_MS) return;
+    if (!onlineId || !isUnreadShown()) return;
+    if (Date.now() - refreshedAt.current < REFRESH_GAP_MS) return;
     const startedAt = Date.now();
     refreshedAt.current = startedAt;
     try {
@@ -64,19 +70,24 @@ export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // Pastille seulement : elle se remettra a jour au prochain message.
       console.warn("[chat] non-lus indisponibles", e?.message || e);
     }
-  }, [userId]);
+  }, [onlineId]);
 
-  // Le socket ne rejoue pas les messages manques : on relit a chaque reconnexion.
   useEffect(() => {
     refresh();
-    const sub = AppState.addEventListener("change", (state) => {
+    const app = AppState.addEventListener("change", (state) => {
       if (state === "active") refresh();
     });
-    const socket = socketService.getSocket();
-    socket.on("connect", refresh);
+    const stopShown = onUnreadShown(refresh);
+    // Le socket ne rejoue pas les messages manques : une lecture partie avant la
+    // reconnexion a pu en rater, on relit toujours.
+    const stopProven = onSocketProven(() => {
+      refreshedAt.current = 0;
+      refresh();
+    });
     return () => {
-      sub.remove();
-      socket.off("connect", refresh);
+      app.remove();
+      stopShown();
+      stopProven();
     };
   }, [refresh]);
 

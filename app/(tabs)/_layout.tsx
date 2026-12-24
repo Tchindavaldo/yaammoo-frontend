@@ -18,6 +18,7 @@ import { StyleSheet } from "react-native";
 import { HapticTab } from "@/components/haptic-tab";
 import { Theme as Colors } from "@/src/theme";
 import { useColorScheme } from "@/src/hooks/use-color-scheme";
+import { noteSplashHidden } from "@/src/hooks/useHideSplash";
 import { TAB_BAR_ITEM_HEIGHT } from "@/src/hooks/useTabBarHeight";
 import { useTabBarStyle } from "@/src/hooks/useTabBarStyle";
 import { DS } from "@/src/theme/ds";
@@ -73,6 +74,7 @@ function TabLayoutInner() {
     const timer = setTimeout(() => {
       trackQr("fallback-3s");
       SplashScreen.hideAsync().catch(() => {});
+      noteSplashHidden();
     }, 3000);
     return () => clearTimeout(timer);
   }, [router]);

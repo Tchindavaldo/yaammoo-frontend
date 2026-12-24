@@ -27,7 +27,7 @@ Documentation d'architecture de l'app mobile (client + marchand).
 | [staff.md](./staff.md) | Personnel boutique (Settings → Boutique → Personnel) — quotas, rôles et permissions, membres (création, fiche, suspension), livreurs et demandes |
 | [notifications.md](./notifications.md) | Notifications côté client (context, setup hook, détail sheet, deep-linking) |
 | [analytics.md](./analytics.md) | Statistiques d'usage envoyées au backend (sessions, écrans, scroll du home, boutiques vues, entonnoir, recherches, bannières) — `src/services/analytics/`, event natif `onVisibleShops` |
-| [socket-events-client.md](./socket-events-client.md) | Socket client — connexion, rooms, handlers |
+| [socket-events-client.md](./socket-events-client.md) | Socket client — connexion, rooms, **compte prouvé** (`prove_user`, à l'accueil), handlers |
 | [merchant-broadcast.md](./merchant-broadcast.md) | Notifications boutique — envois à une audience (clients / ville / tous), quota du plan, semaine en barres, derniers envois, composeur, réception côté client |
 | [user-location.md](./user-location.md) | Localisation de l'utilisateur — permission demandée par l'onboarding à chaque ouverture tant qu'elle manque, **écran de divulgation avant toute popup (Android, Google Play)**, bandeau du home coupé (`SHOW_LOCATION_BANNER`), envoi à chaque connexion et au retour au premier plan (`POST /user/location`) ; **suivi continu UNIQUEMENT pour le livreur en course** : permission au tap « Lancer » (écran de partage puis popup, « Toujours » sur iOS), `POST /driver/location`, service de premier plan Android |
 | [support-merchant.md](./support-merchant.md) | Messages boutique — discussions clients reçues par le marchand (feature séparée, HTTP + socket) |

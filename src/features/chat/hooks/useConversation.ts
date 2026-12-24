@@ -2,11 +2,14 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useAuth } from "@/src/features/auth/context/AuthContext";
-import { socketService } from "@/src/services/socket";
+import { useOnlineAccount } from "@/src/hooks/useOnlineAccount";
+import { isOnline } from "@/src/services/network";
+import { onSocketProven } from "@/src/services/socketProof";
 import { useChatUnread } from "../context/ChatContext";
 import { dismissChatNotifications } from "../services/chatNotifications";
 import { conversationOf } from "../services/conversationStore";
 import { chatKey, clearOpenChat, setOpenChat } from "../services/openChat";
+import { useReadChatNotification } from "./useReadChatNotification";
 
 /**
  * Conversation affichee : son etat, et sa mise a jour tant que l'ecran est
@@ -16,12 +19,14 @@ import { chatKey, clearOpenChat, setOpenChat } from "../services/openChat";
 export function useConversation(driverId: string, clientId: string, orderId: string) {
   const { userData } = useAuth();
   const { markSeen } = useChatUnread();
+  const onlineId = useOnlineAccount();
   const userId = userData?.uid ?? "";
   const conversation = useMemo(
     () => conversationOf({ driverId, clientId }, userId),
     [driverId, clientId, userId],
   );
   const state = useSyncExternalStore(conversation.subscribe, conversation.getState);
+  useReadChatNotification(driverId, clientId);
 
   // Au focus, pas au montage : une seconde conversation peut s'ouvrir par-dessus.
   useFocusEffect(
@@ -31,23 +36,25 @@ export function useConversation(driverId: string, clientId: string, orderId: str
       setOpenChat(key);
       markSeen(pair);
       dismissChatNotifications(pair);
-      conversation.open(orderId);
+      conversation.setOrder(orderId);
+      // App ouverte par une notification : la session arrive un instant plus tard,
+      // l'ecran patiente. Hors ligne elle peut tarder une minute : on le dit de suite.
+      if (onlineId || !isOnline()) conversation.open();
 
       const catchUp = () => {
         if (AppState.currentState !== "active") return;
         markSeen(pair);
         dismissChatNotifications(pair);
-        conversation.refresh();
+        if (onlineId) conversation.refresh();
       };
       const app = AppState.addEventListener("change", catchUp);
-      const socket = socketService.getSocket();
-      socket.on("connect", catchUp);
+      const stopProven = onSocketProven(catchUp);
       return () => {
         clearOpenChat(key);
         app.remove();
-        socket.off("connect", catchUp);
+        stopProven();
       };
-    }, [conversation, driverId, clientId, orderId, markSeen]),
+    }, [conversation, driverId, clientId, orderId, markSeen, onlineId]),
   );
 
   return { conversation, ...state };

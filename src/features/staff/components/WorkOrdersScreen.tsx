@@ -2,8 +2,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
 import { TabHeader } from "@/src/components/molecules/TabHeader";
 import { BlurScope, BlurTarget } from "@/src/components/BlurTarget";
+import { showUnread } from "@/src/features/chat/services/unreadWatch";
 import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeContext";
 import { useMerchant } from "@/src/features/merchant/hooks/useMerchant";
 import { WorkOrderPanel } from "./work-orders/WorkOrderPanel";
@@ -107,6 +109,8 @@ function StaffStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps)
 
 function DriverStage({ stage, topOffset, filterOpen, setFilterOpen }: StageProps) {
   const { orders, loading, refresh, updateStatus } = useDriver();
+  // Livreur seulement : le personnel n'a pas de discussion avec les clients.
+  useFocusEffect(showUnread);
   // Mode livreur : une boutique a la fois (celle du header).
   const { driverShopId } = useMerchantMode();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);

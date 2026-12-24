@@ -4,7 +4,6 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,8 +14,10 @@ import { APP_VERSION } from "@/src/api/version";
 import { useAuth } from "@/src/features/auth/context/AuthContext";
 import { getDeviceId } from "@/src/features/notifications/services/deviceId";
 import { onNotificationPermissionGranted } from "@/src/features/notifications/services/notificationPermission";
+import { useOnlineAccount } from "@/src/hooks/useOnlineAccount";
 import { useLanguage } from "@/src/i18n";
 import { socketService } from "@/src/services/socket";
+import { registerCallDevice } from "../services/callDevice";
 import { callLabels, callTheme } from "../services/callLabels";
 import { callService } from "../services/callService";
 
@@ -33,6 +34,22 @@ const CallContext = createContext<CallContextValue | undefined>(undefined);
 const warn = (what: string) => (e: any) => console.warn(`[calls] ${what}`, e?.message || e);
 
 /**
+ * Le serveur signale un appel qui sonne (`callIncoming`) : l'app n'a rien a lui demander
+ * a l'ouverture. Le socket ne porte jamais la cle de l'appel, elle se lit ici.
+ * Android seulement : un iPhone sonne par sa push d'appel.
+ */
+const receiveIncomingCall = async () => {
+  if (!VoiceCall || Platform.OS !== "android") return;
+  if (isCallActive(VoiceCall.getState())) return;
+  try {
+    const credentials = await callService.incoming();
+    if (credentials) await VoiceCall.receiveIncoming(credentials);
+  } catch (e) {
+    warn("appel entrant non lu")(e);
+  }
+};
+
+/**
  * Relie l'app au module d'appel natif : compte connecte, textes traduits, adresse
  * de sonnerie de ce telephone, etat de l'appel. L'appel lui-meme (ecran, son,
  * sonnerie) vit dans le module et n'attend rien d'ici (architecture/calls.md).
@@ -40,15 +57,16 @@ const warn = (what: string) => (e: any) => console.warn(`[calls] ${what}`, e?.me
 export const CallProvider = ({ children }: { children: ReactNode }) => {
   const language = useLanguage();
   const { user, userData, loading, isSignedIn } = useAuth();
+  const onlineId = useOnlineAccount();
   const userId = isSignedIn ? (userData?.uid ?? null) : null;
   // Deconnexion certaine, jamais un profil encore en chargement : repondre a un
   // appel lance aussi l'app, et couper le compte raccrocherait.
   const signedOut = !loading && !user && !userData;
 
-  const [enabled, setEnabled] = useState(false);
+  /** Compte pour lequel le serveur accepte les appels de ce telephone. */
+  const [enabledFor, setEnabledFor] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<CallSnapshot>(() => VoiceCall?.getState() ?? NO_CALL);
   const [fullScreenBlocked, setFullScreenBlocked] = useState(false);
-  const registered = useRef("");
 
   useEffect(() => {
     if (!VoiceCall) return;
@@ -74,81 +92,38 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
       .catch(warn("configuration"));
   }, [userId, signedOut, language]);
 
-  /** Dit au serveur ou faire sonner ce telephone. Un seul envoi par adresse et par ouverture. */
+  /** Une fois l'app a l'ecran ; aucune requete si le serveur sait deja joindre ce telephone. */
   const register = useCallback(async () => {
-    if (!VoiceCall || !userId) return;
+    if (!onlineId) return;
     try {
-      const token = await VoiceCall.getPushToken();
-      const key = `${userId}|${token ?? ""}`;
-      if (registered.current === key) return;
-      const deviceId = await getDeviceId();
-      if (token) {
-        const on = await callService.registerDevice({
-          deviceId,
-          platform: Platform.OS === "ios" ? "ios" : "android",
-          token,
-          appVersion: APP_VERSION,
-        });
-        setEnabled(on);
-      } else {
-        // Notifications coupees : ce telephone ne sonne plus, mais peut appeler.
-        // iPhone : l'adresse n'est pas encore connue, `onPushToken` la donnera.
-        if (Platform.OS === "android") await callService.removeDevice(deviceId);
-        setEnabled(true);
-      }
-      registered.current = key;
+      const enabled = await registerCallDevice(onlineId);
+      setEnabledFor(enabled ? onlineId : null);
     } catch (e) {
       // Reseau coupe, ou serveur sans les appels : reessaye au retour dans l'app.
       warn("telephone non enregistre")(e);
     }
-  }, [userId]);
+  }, [onlineId]);
 
-  useEffect(() => {
-    registered.current = "";
-    setEnabled(false);
-    register();
-  }, [register]);
-
-  useEffect(() => {
-    if (!VoiceCall) return;
-    const sub = VoiceCall.addListener("onPushToken", () => void register());
-    const stop = onNotificationPermissionGranted(() => void register());
-    return () => {
-      sub.remove();
-      stop();
-    };
-  }, [register]);
-
-  /**
-   * Appel qui sonne en ce moment, demande au serveur : le socket ne porte jamais
-   * la cle de l'appel. Android seulement : un iPhone sonne par sa push d'appel.
-   */
-  const checkIncoming = useCallback(async () => {
-    if (!VoiceCall || Platform.OS !== "android" || !userId || !enabled) return;
-    if (isCallActive(VoiceCall.getState())) return;
-    try {
-      const credentials = await callService.incoming();
-      if (credentials) await VoiceCall.receiveIncoming(credentials);
-    } catch (e) {
-      warn("appel entrant non lu")(e);
-    }
-  }, [userId, enabled]);
-
+  // Compte pret, adresse de sonnerie changee, notifications autorisees, retour dans l'app.
   useEffect(() => {
     if (!VoiceCall) return;
     const native = VoiceCall;
-    const onForeground = () => {
+    const check = () => {
       setFullScreenBlocked(!native.canUseFullScreen());
       register();
-      checkIncoming();
     };
-    setFullScreenBlocked(!native.canUseFullScreen());
-    checkIncoming();
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") onForeground();
+    check();
+    const token = native.addListener("onPushToken", check);
+    const stopPermission = onNotificationPermissionGranted(check);
+    const app = AppState.addEventListener("change", (state) => {
+      if (state === "active") check();
     });
-    return () => sub.remove();
-  }, [register, checkIncoming]);
+    return () => {
+      token.remove();
+      stopPermission();
+      app.remove();
+    };
+  }, [register]);
 
   useEffect(() => {
     if (!VoiceCall || !userId) return;
@@ -157,17 +132,18 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
     const onUpdated = (payload: { data?: object }) => {
       if (payload?.data) native.updateState(JSON.stringify(payload.data)).catch(warn("etat"));
     };
-    socket.on("callIncoming", checkIncoming);
+    socket.on("callIncoming", receiveIncomingCall);
     socket.on("callUpdated", onUpdated);
     return () => {
-      socket.off("callIncoming", checkIncoming);
+      socket.off("callIncoming", receiveIncomingCall);
       socket.off("callUpdated", onUpdated);
     };
-  }, [userId, checkIncoming]);
+  }, [userId]);
 
+  const available = !!VoiceCall && !!userId && enabledFor === userId;
   const value = useMemo<CallContextValue>(
-    () => ({ available: !!VoiceCall && enabled, snapshot, fullScreenBlocked }),
-    [enabled, snapshot, fullScreenBlocked],
+    () => ({ available, snapshot, fullScreenBlocked }),
+    [available, snapshot, fullScreenBlocked],
   );
 
   return <CallContext.Provider value={value}>{children}</CallContext.Provider>;

@@ -2,6 +2,7 @@ import { AppState } from "react-native";
 import { t } from "@/src/i18n";
 import { playChatSound } from "@/src/services/audio/chatSound";
 import { uploadVoiceNote } from "@/src/services/audio/uploadVoiceNote";
+import { auth } from "@/src/services/firebase";
 import {
   confirmMessage,
   failMessage,
@@ -92,9 +93,14 @@ function createConversation(pair: ChatPair, side: ChatSide) {
   /** Compte deconnecte : ce qui revient du reseau ne doit plus rien afficher. */
   let dropped = false;
   let refreshing: Promise<void> | null = null;
+  let refreshAgain = false;
   let moreAllowedAt = 0;
-  /** File d'envoi : les messages arrivent au serveur dans l'ordre ou ils sont ecrits. */
-  let queue: Promise<void> = Promise.resolve();
+  /**
+   * File d'envoi : les messages arrivent au serveur dans l'ordre ou ils sont ecrits.
+   * App tout juste ouverte par une notification : elle attend la session, le premier
+   * message partirait sinon sans jeton.
+   */
+  let queue: Promise<void> = auth.authStateReady();
   const pending = new Set<string>();
   const listeners = new Set<() => void>();
   /** Notes vocales enregistrees ici : on ecoute le fichier du telephone, sans le retelecharger. */
@@ -147,13 +153,22 @@ function createConversation(pair: ChatPair, side: ChatSide) {
     }
   };
 
-  /** Relit les derniers messages : ouverture, retour au premier plan, reconnexion. */
+  /**
+   * Relit les derniers messages : ouverture, retour au premier plan, reconnexion.
+   * Demandee pendant une lecture, elle repart juste apres : partie avant la
+   * reconnexion, la premiere a pu manquer le dernier message.
+   */
   const refresh = (): Promise<void> => {
-    if (!refreshing) {
-      refreshing = loadNewest().finally(() => {
-        refreshing = null;
-      });
+    if (refreshing) {
+      refreshAgain = true;
+      return refreshing;
     }
+    refreshing = loadNewest().finally(() => {
+      refreshing = null;
+      if (!refreshAgain) return;
+      refreshAgain = false;
+      refresh();
+    });
     return refreshing;
   };
 
@@ -247,9 +262,12 @@ function createConversation(pair: ChatPair, side: ChatSide) {
       };
     },
 
-    /** Commande depuis laquelle on ecrit : la derniere ouverte. */
-    open: (from: string) => {
+    /** Commande depuis laquelle on ecrit : la derniere affichee. */
+    setOrder: (from: string) => {
       orderId = from;
+    },
+    /** Ouverture, et bouton « Réessayer ». */
+    open: () => {
       if (state.error) set({ error: null });
       return refresh();
     },

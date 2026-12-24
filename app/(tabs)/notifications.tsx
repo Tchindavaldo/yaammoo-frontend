@@ -31,6 +31,7 @@ import { t, useLanguage } from "@/src/i18n";
 import { WorkHeader } from "@/src/features/staff/components/WorkHeader";
 import { useMerchantMode } from "@/src/features/merchant/context/MerchantModeContext";
 import { isMerchantNotification } from "@/src/features/notifications/utils/notificationAudience";
+import { isChatPush, openChatPage } from "@/src/features/chat/services/chatNotifications";
 
 export default function NotificationsScreen() {
   const i18nLang = useLanguage();
@@ -81,6 +82,11 @@ export default function NotificationsScreen() {
   const handleNotifPress = (notif: Notification) => {
     if (!isReadFlag(notif)) {
       markAsRead(notif.id, notif.idGroup);
+    }
+    // Message : la discussion elle-même, un récap n'apprendrait rien de plus.
+    if (isChatPush(notif)) {
+      openChatPage(notif);
+      return;
     }
     setSelectedNotif(notif);
     setDetailVisible(true);

@@ -32,6 +32,7 @@ import {
   AppVersionProvider,
   useAppVersion,
 } from "@/src/features/appVersion/context/AppVersionContext";
+import { useSocketAccount } from "@/src/services/useSocketAccount";
 import { useSocketEvents } from "@/src/services/useSocketEvents";
 import { useAnalytics } from "@/src/services/analytics/useAnalytics";
 import { useOtaUpdates } from "@/src/services/useOtaUpdates";
@@ -107,6 +108,8 @@ function AppContent() {
   // relançait jamais le get token push / la synchro des états.
   const notifSetupUid = useRef<string | null>(null);
 
+  // Avant `useSocketEvents` : ferme la connexion de l'ancien compte, qu'il rouvre.
+  useSocketAccount();
   useSocketEvents();
   // Statistiques d'usage (sessions, ecrans, file d'envoi) : voir analytics.md.
   useAnalytics();

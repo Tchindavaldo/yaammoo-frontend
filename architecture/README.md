@@ -34,6 +34,7 @@ Documentation d'architecture de l'app mobile (client + marchand).
 | [support.md](./support.md) | Contactez-nous — chat support client (écran plein écran, chips d'objet, historique, HTTP + socket) |
 | [chat-envoi-instantane.md](./chat-envoi-instantane.md) | Règle commune à tous les chats : la bulle part au tap, file d'envoi, échec et renvoi (`src/services/chat/outgoingMessages.ts`) |
 | [chat-livreur-client.md](./chat-livreur-client.md) | **Chat livreur ↔ client** (texte et notes vocales) : page `app/chat/[orderId].tsx`, store de conversation, non lus, notification touchée (`src/services/openPage.ts`) |
+| [calls.md](./calls.md) | **Appels vocaux livreur ↔ client** (Agora, pendant la course) : module natif `modules/voice-call` (CallKit / service Android, écran d'appel), `src/features/calls`, onglet Contact, page `app/call/[orderId].tsx`, repli par téléphone, réglages Apple et Play Console |
 | [boutique-delivery-zones.md](./boutique-delivery-zones.md) | Formulaire boutique (création/édition), zones périodiques/express, villes Cameroun |
 | [home-banners.md](./home-banners.md) | Bannière pub du home — carrousel dynamique, images via `/fastfood/all`, fallback statique |
 | [restaurants.md](./restaurants.md) | Home client — liste **paginée** des boutiques (curseur, recherche serveur), designs, préchargement images, **scroll figé en bas pendant le chargement**, **distance** de chaque boutique (`distanceKm`) ; **tabs catégorie** : données et liste native SÉPARÉES de « Tout » (`category/`, module `CategoryList`) ; **page de recherche** `app/search.tsx` (loupe du header, filtres par catégorie) |
@@ -99,7 +100,7 @@ yaammoo/
 │   ├── components/           # Composants partagés (Toast, AppBlurView…) + molecules/ (TabHeader, HeaderPill, DatePill, SectionSwitcher)
 │   └── services/             # socket.ts (singleton socketService) + useSocketEvents.ts + sentry.ts (crash reporting)
 │
-├── modules/                  # Modules Expo locaux (autolinking) : home-list/ = liste native du home, iOS (UICollectionView) et Android (RecyclerView), + module `CategoryList` (tabs catégorie, dossiers `category/`) (voir restaurants.md) ; bonus-pager/ = carrousel natif iOS de la sheet Bonus (voir bonus.md) ; notification-style/ = notifications Android d'une boutique en conversation, logo en avatar (voir notifications.md)
+├── modules/                  # Modules Expo locaux (autolinking) : home-list/ = liste native du home, iOS (UICollectionView) et Android (RecyclerView), + module `CategoryList` (tabs catégorie, dossiers `category/`) (voir restaurants.md) ; bonus-pager/ = carrousel natif iOS de la sheet Bonus (voir bonus.md) ; notification-style/ = notifications Android d'une boutique en conversation, logo en avatar (voir notifications.md) ; voice-call/ = appels vocaux livreur ↔ client, écran d'appel natif iOS et Android (voir calls.md)
 ├── assets/                   # Images, fonts
 ├── architecture/             # Ce dossier
 └── app.json, package.json

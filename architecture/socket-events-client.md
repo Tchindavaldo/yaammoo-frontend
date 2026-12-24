@@ -110,6 +110,8 @@ Toutes les actions ci-dessous **injectent le payload directement** dans le conte
 | `newFastfood` | `{ fastFood }` | `FastFoodContext.upsertFastFoodFromSocket(fastFood)` (normalisé) |
 | `support.message` | `{ threadId, thread, message }` | `useSupportThreads` / `useMerchantSupportThreads` (liste) + `use*SupportConversation` (fil ouvert, dédup par `id`) |
 | `chatMessage` | `{ data: { driverId, clientId, message, unread } }` | `ChatProvider` : store de la conversation (son de discussion si elle est à l'écran), non lus du couple ([chat-livreur-client.md](./chat-livreur-client.md)) |
+| `callIncoming` | `{ data: { callId, orderId } }` | `CallProvider`, Android seulement : relit `GET /call/incoming`, puis fait sonner. **Exception voulue à R27** : une clé d'appel ne passe jamais par un socket ([calls.md](./calls.md)) |
+| `callUpdated` | `{ data: état de l'appel }` | `CallProvider` → `VoiceCall.updateState` (décroché, refusé, terminé) : plus rapide que la prochaine relève du module natif, qui suffit sans lui |
 | `newTransaction` | `{ data: transaction }` | `WalletContext.upsertTransactionFromSocket(data)` (page transactions client) |
 | `bonus.stats_updated` | `{ data: { bonusStats } }` | `BonusContext.applyBonusStats(bonusStats)` — solde de TOUS les bonus (map par id) |
 | `bonus.claimed` | `{ data: {...} }` | `BonusContext.applyClaimPayload(data)` |
@@ -146,7 +148,7 @@ Toutes les actions ci-dessous **injectent le payload directement** dans le conte
 ### Events fiabilisés (replay) vs fire-and-forget
 
 - **Fiabilisés** (persistés + rejoués à la reconnexion, avec `__eventId` et `__replay: true`) : `wallet.credited`, `wallet.withdrawal`, `payment.settled`, `newFastFoodOrders`, `userOrderUpdated`, `fastFoodOrderUpdated`, `newFastFoodMenu`, `fastFoodMenuUpdated`, `fastFoodMenuDeleted`, `bonus.reward_credentials`, `bonus.redeemed`. Le dédoublonnage est géré par `withAck` (`src/services/socketAck.ts`).
-- **Fire-and-forget** (non rejoués) : `globalMenu*`, `*PeriodKey*`, `*ClientId*`, `ordersRankUpdated`, `driverLocationUpdated`. C'est pour eux que le refresh global au `connect` sert de filet de sécurité.
+- **Fire-and-forget** (non rejoués) : `globalMenu*`, `*PeriodKey*`, `*ClientId*`, `ordersRankUpdated`, `driverLocationUpdated`, `chatMessage`, `callIncoming`, `callUpdated` (chat et appels ont leur propre relève). C'est pour eux que le refresh global au `connect` sert de filet de sécurité.
 
 ---
 

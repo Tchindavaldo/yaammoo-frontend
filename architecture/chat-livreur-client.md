@@ -30,9 +30,9 @@ s'ouvre dessous.
 | `services/chatNotifications.ts` | Push `chat_message` : ouverture au tap, retrait du volet |
 | `context/ChatContext.tsx` | `ChatProvider` : socket `chatMessage`, non lus par couple (`useChatUnread`) |
 | `hooks/useConversation.ts` | Branche l'écran sur le store (`useSyncExternalStore`), lu, focus |
-| `hooks/useChatRecorder.ts` · `useChatPlayer.ts` | Micro (5 min max) · une seule note lue à la fois |
+| `hooks/useChatRecorder.ts` · `useChatPlayer.ts` | Micro (5 min max ; phase `held` : note gardée quand un appel l'arrête) · une seule note lue à la fois |
 | `hooks/useKeyboardOverlap.ts` | Hauteur réellement couverte par le clavier |
-| `components/` | `ChatScreen`, `ChatMessageList`, `ChatBubble`, `VoiceNoteBubble`, `ChatComposer`, `ChatRecordingBar`, `ChatSkeleton` |
+| `components/` | `ChatScreen`, `ChatHeader` (nom, bouton d'appel), `ChatMessageList`, `ChatBubble`, `VoiceNoteBubble`, `ChatComposer`, `ChatRecordingBar`, `ChatSkeleton` |
 
 ## Pourquoi un store hors de React
 
@@ -56,6 +56,13 @@ au tap, un envoi à la fois, échec sous la bulle). En plus ici :
 Socket `chatMessage` `{ driverId, clientId, message, unread }`, appliqué tel quel (R27).
 Il n'est pas rejoué : la page relit ses derniers messages à la reconnexion et au
 retour au premier plan, `ChatProvider` relit les non lus.
+
+## Appel depuis la discussion
+
+Bouton d'appel dans l'en-tête, pendant la course seulement. Autre personne
+injoignable : `ChatScreen` propose « Appeler par téléphone ». Pendant un appel, ni
+lecture, ni micro, ni son de message : le son lui appartient. Une note en cours
+d'enregistrement s'arrête et attend l'envoi. Détail : [calls.md](./calls.md).
 
 ## Notification touchée
 

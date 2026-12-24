@@ -117,9 +117,10 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
   ouvre le mini sheet de récap (`NotificationDetailSheet`) de cette push
   (`services/pendingPushTap.ts`). Son bouton mène ensuite à la page concernée
   (`getNotificationRoute`), comme depuis la liste.
-- **Exception, message du chat livreur ↔ client** (`type: chat_message`) : le tap ouvre
-  directement la discussion ([chat-livreur-client.md](./chat-livreur-client.md)). Le même tap,
-  livré deux fois au lancement (écouteur puis dernière réponse), n'ouvre qu'une page.
+- **Exceptions, livreur ↔ client** : un message (`type: chat_message`) ouvre directement la
+  discussion ([chat-livreur-client.md](./chat-livreur-client.md)), un « Appel manqué »
+  (`type: missed_call`) la page d'appel, sans rappeler tout seul ([calls.md](./calls.md)). Le même
+  tap, livré deux fois au lancement (écouteur puis dernière réponse), n'ouvre qu'une page.
 - Commande client : `orderId` est ajouté à la route (`/(tabs)/orders?section=…&orderId=…`) ;
   `CartStatusPanel` (hook `useFocusOrderFromNotification`) ouvre la fiche de CETTE
   commande sur son statut réel.
@@ -130,7 +131,7 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 
 **Initial (app killed → ouverte via notif)**
 - `getLastNotificationResponseAsync()` au setup → même chemin que le tap (page Notifications + sheet).
-- Page hors des onglets (discussion) : `src/services/openPage.ts` la garde jusqu'à ce que les
+- Page hors des onglets (discussion, page d'appel) : `src/services/openPage.ts` la garde jusqu'à ce que les
   onglets soient montés (`onPagesReady`, `app/(tabs)/_layout.tsx`), elle s'ouvre par-dessus le home.
 
 ---
@@ -154,6 +155,7 @@ Wrapper simple autour de `useNotificationContext()`. Exporté pour compat.
 | `bonus` | `/(tabs)/settings?section=bonus` | User — bonus éligible (ouvre UserBonusSheet) |
 | `boutique_broadcast` | `/search?q=<shopName>` | User — annonce d'une boutique (image, chip « Voir la boutique », page Recherche sur la boutique) — voir [merchant-broadcast.md](./merchant-broadcast.md) |
 | `chat_message` | `/chat/[orderId]` (ouvert au tap, jamais rangé dans la page) | Livreur et client — message de la discussion |
+| `missed_call` | Tap sur la push : `/call/[orderId]`. Depuis la page Notifications, où il est rangé : la commande (`route` du backend : onglet Commandes pour le client, « Mes livraisons » pour le livreur) | Livreur et client — appel manqué |
 | *(inconnu)* | `/(tabs)/notifications` | Fallback |
 
 > Toute notif portant `menuName` (plat) ouvre `/search?q=<plat>` en priorite ;
@@ -255,6 +257,17 @@ présentation** :
 - ⚠️ Une version de l'app **sans** le module affiche ces push en notification
   classique, sans la photo.
 - ⚠️ Build native requise (EAS). Absent d'Expo Go.
+
+---
+
+## Un appel n'est pas une notification (`modules/voice-call/`)
+
+- **Android** : Firebase ne livre ses messages qu'à UN service de l'app. C'est
+  `CallMessagingService` (priorité 10), qui hérite de celui d'Expo, garde les appels et lui rend
+  **tout le reste**. Une push Android qui n'arrive plus après une build : regarder là d'abord.
+- **iPhone** : un appel passe par une push VoIP (PushKit), avec un autre jeton que celui des
+  notifications (`POST /call/device`, jamais `/user/push-token/add`).
+- Détail : [calls.md](./calls.md).
 
 ---
 
@@ -422,7 +435,7 @@ une OTA ne les ajoute pas.
 | `order` | `yaammoo_order` | nouvelle commande, demande de livreur |
 | `success` | `yaammoo_success` | paiement réussi, statuts, livraison, rang, bonus, annonces boutique (défaut) |
 | `alert` | `yaammoo_alert` | annulations, prix refusé, livreur retiré |
-| `message` | `yaammoo_message` | message support / boutique |
+| `message` | `yaammoo_message` | message support / boutique, chat livreur ↔ client, appel manqué |
 
 - Le **backend** choisit le son par `type` (`helpers/notificationSound.js`) et
   envoie `channelId` (Android) + `sound` (iOS). Les canaux sont créés par

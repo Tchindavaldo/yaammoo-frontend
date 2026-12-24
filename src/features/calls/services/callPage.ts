@@ -16,6 +16,13 @@ export function openCallPage(orderId: string): void {
   if (shown !== orderId) openPage({ pathname: "/call/[orderId]", params: { orderId } });
 }
 
+/**
+ * Commande d'un lien d'appel recu sur WhatsApp, `…/shop/<boutique>?call=<commande>`,
+ * sinon `null`. L'adresse est celle d'une boutique : elle est deja associee a l'app.
+ */
+export const callOrderIdFromPath = (path: string): string | null =>
+  /(?:^|\/)shop\/[^?#]+\?(?:[^#]*&)?call=([A-Za-z0-9_-]{6,})/.exec(path)?.[1] ?? null;
+
 /** Donnees d'une push « Appel manque » (posees par le backend). */
 interface MissedCallPush {
   type: "missed_call";

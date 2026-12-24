@@ -109,6 +109,7 @@ Bearer requis (ajouté par `setupHttp`) ; propriétaire, admin ou employé ayant
 
 Type `boutique_broadcast` : image dans la liste (`NotificationItem`) et la
 fiche (`NotificationDetailSheet`, chip « Voir la boutique »). Le tap ouvre
-la page Recherche `/search?q=<nom>` sur la boutique (jamais le home : y
+la page Recherche `/search?shopId=<id>` (sinon `?q=<nom>`) sur la boutique, depuis
+la liste comme depuis la push touchée (jamais le home : y
 selectionner la boutique cassait la liste). Voir
 [notifications.md](./notifications.md).

@@ -20,6 +20,13 @@ on:
         type: choice
         options: [production, beta, alpha, internal]
         default: production
+      # draft : la version arrive sur le Play Store SANS etre soumise (declarations a
+      # remplir d'abord) ; elle s'envoie a la main depuis la Play Console.
+      release_status:
+        description: completed = publie, draft = brouillon non soumis
+        type: choice
+        options: [completed, draft]
+        default: completed
 
 jobs:
   release:
@@ -85,4 +92,4 @@ jobs:
           track: ${{ inputs.track }}
           # Notes de version fixes (R24 CLAUDE.md) : distribution/whatsnew/whatsnew-fr-FR
           whatsNewDirectory: distribution/whatsnew
-          status: completed
+          status: ${{ inputs.release_status }}

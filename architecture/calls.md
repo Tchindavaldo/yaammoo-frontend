@@ -141,8 +141,13 @@ Même découpage des deux côtés (`ios/*.swift`, `android/…/voicecall/*.kt`) 
 - Service de premier plan `phoneCall|microphone` ; canaux `yaammoo_calls_incoming` (haute
   importance) et `yaammoo_calls_ongoing` (discret). Sonnerie = celle du téléphone.
 - **Telecom est facultatif** (Android 8+) : refusé par le téléphone, l'appel marche quand même.
+- **Bluetooth** : `BLUETOOTH_CONNECT` apparaît dans la liste des permissions du Play Store parce
+  que `core-telecom` la déclare (nom du casque). L'app ne la demande **jamais** à la personne, et
+  l'appel passe quand même dans le casque.
 - ⚠️ Versions fixes : Agora `4.6.4` sur les deux systèmes ; `core-telecom` reste en `1.0.1`
   (1.1.0 demande un compileSdk et un Kotlin plus récents que ceux du SDK 57).
+- ⚠️ Kotlin, bloc `X().apply { … }` : un nom que X possède aussi (`context`, `engine`…) désigne
+  celui de X, sans erreur à la compilation. Lire la valeur avant le bloc (`CallEngine.join`).
 
 ## Son
 

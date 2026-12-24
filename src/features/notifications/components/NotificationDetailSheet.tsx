@@ -1,12 +1,14 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
-import React from 'react';
-import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Modal, View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
+import { useSheetAnimation } from '@/src/hooks/useSheetAnimation';
+import { useSheetToClose } from '@/src/services/openSheets';
 // Safe-area basse : source unique (R19), cf. blur-safe-area.md §4.
 import { useSheetSafeInsets as useSafeAreaInsets } from '@/src/hooks/usePageBottomInset';
 import { SafeAreaDebugBand } from '@/src/components/SafeAreaDebugBand';
-import { Theme } from '../../../theme';
+import { DS, Theme } from '../../../theme';
 import { Notification } from '../context/NotificationContext';
 import { t, useLanguage } from "@/src/i18n";
 
@@ -14,6 +16,7 @@ interface Props {
   visible: boolean;
   notification: Notification | null;
   onClose: () => void;
+  /** Bouton de la sheet, appelé une fois celle-ci retirée de l'écran. */
   onAction: (notification: Notification) => void;
 }
 
@@ -31,7 +34,21 @@ const formatDate = (iso?: string) => {
 export const NotificationDetailSheet: React.FC<Props> = ({ visible, notification, onClose, onAction }) => {
   useLanguage();
   const insets = useSafeAreaInsets();
-  if (!notification) return null;
+  const { mounted, backdropStyle, sheetStyle, onSheetLayout } = useSheetAnimation(visible);
+  useSheetToClose(visible, onClose);
+
+  // La page suivante ouvre sa propre fiche : iOS la refuserait pendant la fermeture de celle-ci.
+  const afterClose = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (mounted) return;
+    const next = afterClose.current;
+    afterClose.current = null;
+    next?.();
+  }, [mounted]);
+
+  // ⚠️ Fermée = DÉMONTÉE. Une Modal gardée avec `visible={false}` attend la fin de sa fermeture
+  // côté iOS ; si elle ne vient pas, il reste une vue invisible plein écran : la page est bloquée.
+  if (!notification || !mounted) return null;
   const title = notification.title || notification.titre || 'Notification';
   const message = notification.body || notification.message || '';
   const hasOrderAction = !!(notification.orderId || ['order_new','order_status','order_cancel_by_user','order_cancel_by_merchant','order_rank_top','order_delivering'].includes(notification.type || ''));
@@ -39,12 +56,15 @@ export const NotificationDetailSheet: React.FC<Props> = ({ visible, notification
   const hasShopAction = notification.type === 'boutique_broadcast' && !!notification.shopName;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+      <View style={StyleSheet.absoluteFill}>
+        <Animated.View style={[styles.backdrop, backdropStyle]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        </Animated.View>
+        <Animated.View
           // Contenu pose sur la bande safe-area, sans marge en plus (R19).
-          style={[styles.sheet, { paddingBottom: insets.bottom }]}
-          onPress={() => {}}
+          style={[styles.sheet, { paddingBottom: insets.bottom }, sheetStyle]}
+          onLayout={onSheetLayout}
         >
           <View style={styles.handle} />
           <View style={styles.topRow}>
@@ -53,7 +73,13 @@ export const NotificationDetailSheet: React.FC<Props> = ({ visible, notification
               <Text style={styles.title}>{title}</Text>
             </View>
             {(hasOrderAction || hasShopAction) && (
-              <Pressable style={styles.chip} onPress={() => onAction(notification)}>
+              <Pressable
+                style={styles.chip}
+                onPress={() => {
+                  afterClose.current = () => onAction(notification);
+                  onClose();
+                }}
+              >
                 <Text style={styles.chipText}>
                   {hasShopAction ? t("Voir la boutique") : t("Voir la commande")}
                 </Text>
@@ -70,8 +96,8 @@ export const NotificationDetailSheet: React.FC<Props> = ({ visible, notification
             />
           )}
           <SafeAreaDebugBand />
-        </Pressable>
-      </Pressable>
+        </Animated.View>
+      </View>
       {/* Toast global au premier plan (Android). */}
       <GlobalToastHost modal />
     </Modal>
@@ -80,12 +106,15 @@ export const NotificationDetailSheet: React.FC<Props> = ({ visible, notification
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
+    ...StyleSheet.absoluteFill,
+    backgroundColor: DS.inkGlass,
   },
   sheet: {
-    backgroundColor: 'white',
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: DS.bg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,

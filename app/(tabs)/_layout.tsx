@@ -24,6 +24,7 @@ import { useTabBarStyle } from "@/src/hooks/useTabBarStyle";
 import { DS } from "@/src/theme/ds";
 import { t, useLanguage } from "@/src/i18n";
 import { useActivateFastFoods } from "@/src/features/restaurants/context/FastFoodContext";
+import { OrderContactLink } from "@/src/features/calls/components/OrderContactLink";
 import { canSeeOrders } from "@/src/features/staff/components/WorkOrdersScreen";
 import { showToast } from "@/src/services/globalToast";
 import { onPagesReady } from "@/src/services/openPage";
@@ -87,6 +88,7 @@ function TabLayoutInner() {
     <ProfileNameProvider>
       {/* Plus de cible de flou par ecran (`screenLayout`) : Android ne floute
           plus rien, la tab bar y est opaque (`useTabBarStyle`). */}
+      <OrderContactLink />
       <View style={{ flex: 1 }}>
         <Tabs
           screenOptions={{

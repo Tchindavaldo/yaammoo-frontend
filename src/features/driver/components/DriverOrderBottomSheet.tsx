@@ -1,5 +1,5 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
-import { usePathname, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -18,6 +18,7 @@ import { DriverInfoTab } from "@/src/features/orders/components/DriverInfoTab";
 import { useSheetSafeInsets } from "@/src/hooks/usePageBottomInset";
 import { useSheetAnimation } from "@/src/hooks/useSheetAnimation";
 import { t, useLanguage } from "@/src/i18n";
+import { useSheetToClose } from "@/src/services/openSheets";
 import type { Commande } from "@/src/types";
 import { CommandesTab } from "../../merchant/components/MerchantOrderCommandesTab";
 import { LivraisonTab } from "../../merchant/components/MerchantOrderLivraisonTab";
@@ -33,6 +34,8 @@ type Props = {
   order: Commande;
   /** Toutes les commandes du même client dans le groupe (livraison groupée). */
   allOrders?: Commande[];
+  /** Onglet a l'ouverture (« Contact » depuis un appel manque ou un lien). */
+  initialTab?: DriverOrderTab;
   /** Appele une fois la sheet redescendue : l'appelant la demonte. */
   onClose: () => void;
 };
@@ -47,10 +50,14 @@ const noop = () => {};
  * combien. Copie dediee de la fiche marchand (R16), en lecture : ni validation
  * ni annulation. Montee seulement quand elle est ouverte (architecture/driver.md).
  */
-export function DriverOrderBottomSheet({ order, allOrders, onClose }: Props) {
+export function DriverOrderBottomSheet({
+  order,
+  allOrders,
+  initialTab = "livraison",
+  onClose,
+}: Props) {
   useLanguage();
   const router = useRouter();
-  const pathname = usePathname();
   const { bottom: bottomInset } = useSheetSafeInsets();
   const { unreadOf } = useChatUnread();
 
@@ -68,7 +75,6 @@ export function DriverOrderBottomSheet({ order, allOrders, onClose }: Props) {
   const [open, setOpen] = useState(true);
   const { mounted, backdropStyle, sheetStyle, onSheetLayout } = useSheetAnimation(open);
   const afterClose = useRef<(() => void) | null>(null);
-  const openedOn = useRef(pathname);
 
   useEffect(() => {
     if (mounted) return;
@@ -77,11 +83,8 @@ export function DriverOrderBottomSheet({ order, allOrders, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted]);
 
-  // Notification touchee pendant l'ouverture : la page demandee s'ouvrirait SOUS la sheet.
-  useEffect(() => {
-    if (pathname !== openedOn.current) onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  // Notification ou lien touche pendant l'ouverture : la page demandee s'ouvrirait SOUS la sheet.
+  useSheetToClose(true, onClose);
 
   const close = () => setOpen(false);
 
@@ -101,7 +104,7 @@ export function DriverOrderBottomSheet({ order, allOrders, onClose }: Props) {
   ).current;
 
   // ─── Onglets ───────────────────────────────────────────────────────────────
-  const [wanted, setWanted] = useState<DriverOrderTab>("livraison");
+  const [wanted, setWanted] = useState<DriverOrderTab>(initialTab);
   const unread = unreadOf({ driverId: current.driverId, clientId: current.userId });
   const sameGroup = orders.filter(
     (o) => !IGNORED.includes(o.status) && orderGroupKey(o) === orderGroupKey(current),

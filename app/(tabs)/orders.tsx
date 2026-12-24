@@ -8,7 +8,7 @@ import { useAuthGate } from "@/src/features/auth/context/AuthGateContext";
 import { CartStatusPanel } from "@/src/features/orders/components/CartStatusPanel";
 import { showUnread } from "@/src/features/chat/services/unreadWatch";
 import { DS } from "@/src/theme/ds";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { t, useLanguage } from "@/src/i18n";
 
 const STATUSES = ["pending", "active", "finished", "delivered"] as const;
@@ -22,8 +22,14 @@ export default function OrdersScreen() {
   const { isSignedIn } = useAuthGate();
   const [headerHeight, setHeaderHeight] = useState(70);
   useFocusEffect(showUnread);
-  // Deep-link `?section=` (notifications, home) : statut ouvert au montage.
-  const { section, orderId } = useLocalSearchParams<{ section?: string; orderId?: string }>();
+  const navigation = useNavigation();
+  // Deep-link `?section=` (notifications, home) : statut ouvert au montage. `?orderId=` : fiche de
+  // cette commande, `&tab=contact` sur l'onglet Contact (lien WhatsApp, appel manqué).
+  const { section, orderId, tab } = useLocalSearchParams<{
+    section?: string;
+    orderId?: string;
+    tab?: string;
+  }>();
   const initialStatus = STATUSES.includes(section as any)
     ? (section as (typeof STATUSES)[number])
     : "pending";
@@ -52,6 +58,10 @@ export default function OrdersScreen() {
             topOffset={headerHeight}
             initialStatus={initialStatus}
             focusOrderId={orderId}
+            focusTab={tab === "contact" ? "contact" : undefined}
+            // Demande effacée : un remontage du panel rouvrirait la fiche, et le même lien, touché
+            // plus tard, ne la rouvrirait pas.
+            onFocused={() => navigation.setParams({ orderId: undefined, tab: undefined } as never)}
           />
         </BlurTarget>
       </BlurScope>

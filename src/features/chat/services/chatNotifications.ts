@@ -1,4 +1,5 @@
 import * as Notifications from "expo-notifications";
+import { pushDataOf } from "@/src/features/notifications/utils/pushData";
 import { openPage } from "@/src/services/openPage";
 import type { ChatPair } from "../types/chat.types";
 import { chatKey, isChatOpen } from "./openChat";
@@ -18,12 +19,7 @@ export function openChatPage({ orderId, driverId, clientId }: ChatPush): void {
   openPage({ pathname: "/chat/[orderId]", params: { orderId, driverId, clientId } });
 }
 
-/** Au lancement, le meme tap arrive deux fois (ecouteur, puis derniere reponse). */
-let handledTap: string | null = null;
-
-export function openChatFromPush(push: ChatPush, tapId: string): void {
-  if (tapId === handledTap) return;
-  handledTap = tapId;
+export function openChatFromPush(push: ChatPush): void {
   if (!isChatOpen(push)) openChatPage(push);
 }
 
@@ -35,7 +31,10 @@ export async function dismissChatNotifications(pair: ChatPair): Promise<void> {
     await Promise.all(
       shown
         .map((n) => n.request)
-        .filter(({ content }) => isChatPush(content.data) && chatKey(content.data) === key)
+        .filter((request) => {
+          const data = pushDataOf(request);
+          return isChatPush(data) && chatKey(data) === key;
+        })
         .map(({ identifier }) => Notifications.dismissNotificationAsync(identifier)),
     );
   } catch (e: any) {

@@ -15,8 +15,12 @@ import { useAuthGate } from "@/src/features/auth/context/AuthGateContext";
 import { GuestGate } from "@/src/features/auth/components/GuestGate";
 import { Theme } from "@/src/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import { useFocusEffect, type Href } from "expo-router";
+import React, { useCallback, useMemo, useState } from "react";
+import { isMissedCallPush } from "@/src/features/calls/services/callPage";
+import { openOrderContact } from "@/src/features/calls/services/openOrderContact";
+import { openPage } from "@/src/services/openPage";
+import { SHEET_AFTER_PAGE_MS } from "@/src/services/openSheets";
 import { groupNotificationsByDate } from "@/src/features/notifications/utils/groupNotificationsByDate";
 import { DS } from "@/src/theme/ds";
 import {
@@ -44,7 +48,6 @@ export default function NotificationsScreen() {
   } = useNotifications();
   const tabBarHeight = useTabBarHeight();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { isSignedIn } = useAuthGate();
   const HEADER_HEIGHT = 70 + insets.top;
 
@@ -66,18 +69,29 @@ export default function NotificationsScreen() {
     [notifications, i18nLang],
   );
 
-  // Push touchée : ouvre le mini sheet de récap de cette notification.
-  useEffect(() => {
-    const open = () => {
-      const n = takePendingPushTap();
-      if (!n) return;
-      if (isMerchantNotification(n)) setMerchantMode(true);
-      setSelectedNotif(n);
-      setDetailVisible(true);
-    };
-    open();
-    return onPendingPushTap(open);
-  }, [setMerchantMode]);
+  // Push touchée : mini sheet de récap de cette notification. Page à l'écran seulement, et une
+  // fois en place : une fiche ouverte pendant un changement de page est refusée par iOS.
+  useFocusEffect(
+    useCallback(() => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const open = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const n = takePendingPushTap();
+          if (!n) return;
+          if (isMerchantNotification(n)) setMerchantMode(true);
+          setSelectedNotif(n);
+          setDetailVisible(true);
+        }, SHEET_AFTER_PAGE_MS);
+      };
+      open();
+      const off = onPendingPushTap(open);
+      return () => {
+        clearTimeout(timer);
+        off();
+      };
+    }, [setMerchantMode]),
+  );
 
   const handleNotifPress = (notif: Notification) => {
     if (!isReadFlag(notif)) {
@@ -88,15 +102,18 @@ export default function NotificationsScreen() {
       openChatPage(notif);
       return;
     }
+    // Appel manqué : la fiche de la commande, onglet « Contact », prête à rappeler.
+    if (isMissedCallPush(notif)) {
+      openOrderContact(notif.orderId);
+      return;
+    }
     setSelectedNotif(notif);
     setDetailVisible(true);
   };
 
   const handleNotifAction = (notif: Notification) => {
-    setDetailVisible(false);
-    const route = getNotificationRoute(notif);
     if (isMerchantNotification(notif)) setMerchantMode(true);
-    router.push(route as any);
+    openPage(getNotificationRoute(notif) as Href);
   };
 
   const markAllAsRead = () => {

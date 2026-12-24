@@ -2,8 +2,9 @@
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
 import { canWriteAbout } from "@/src/features/calls/utils/orderContact";
 import { useChatUnread } from "@/src/features/chat/context/ChatContext";
+import { useSheetToClose } from "@/src/services/openSheets";
 import { Commande, FastFood } from "@/src/types";
-import { usePathname, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -49,6 +50,8 @@ type Props = {
   onClose: () => void;
   boutique?: FastFood | null;
   allOrders?: Commande[];
+  /** Onglet à l'ouverture (« Contact » depuis un appel manqué ou un lien). */
+  initialTab?: OrderSheetTab;
 };
 
 export const OrderBottomSheet: React.FC<Props> = ({
@@ -57,6 +60,7 @@ export const OrderBottomSheet: React.FC<Props> = ({
   onClose,
   boutique,
   allOrders,
+  initialTab = "livraison",
 }) => {
   const i18nLang = useLanguage();
   const insets = useSafeAreaInsets();
@@ -92,7 +96,6 @@ export const OrderBottomSheet: React.FC<Props> = ({
   const showContactTab = !!selectedOrder && (canWriteAbout(selectedOrder) || hasUnread);
 
   const router = useRouter();
-  const pathname = usePathname();
   /** Page à ouvrir une fois la sheet redescendue : poussée avant, elle s'ouvrirait dessous. */
   const afterClose = useRef<(() => void) | null>(null);
 
@@ -134,38 +137,40 @@ export const OrderBottomSheet: React.FC<Props> = ({
 
   const items = useMemo(() => buildOrderItems(selectedOrder), [selectedOrder, i18nLang]);
 
+  // ⚠️ L'ouverture se joue UNE fois : `order` est un nouvel objet à chaque rafraîchissement des
+  // commandes, en dépendre faisait redescendre et remonter la fiche en boucle.
+  const opened = isVisible && !!order;
   useEffect(() => {
-    if (isVisible && order) {
-      // Animation Open — départ hors écran, pour la même raison qu'à la
-      // fermeture : le contenu peut dépasser la hauteur du sheet.
+    if (!opened) return;
+    setTab(initialTab);
+    setSelectedOrderIdx(0);
+    afterClose.current = null;
+
+    Animated.parallel([
+      Animated.spring(translateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        damping: 25,
+        stiffness: 180,
+        mass: 0.8,
+      }),
+      Animated.timing(overlayOpacity, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    // Fermée sans animation (groupe vide, page ouverte par une notification) : la prochaine
+    // ouverture repart quand même hors écran. SCREEN_HEIGHT : le contenu peut dépasser le sheet.
+    return () => {
       translateY.setValue(SCREEN_HEIGHT);
       overlayOpacity.setValue(0);
-      setTab("livraison");
-      setSelectedOrderIdx(0);
-      afterClose.current = null;
-
-      Animated.parallel([
-        Animated.spring(translateY, {
-          toValue: 0,
-          useNativeDriver: true,
-          damping: 25,
-          stiffness: 180,
-          mass: 0.8,
-        }),
-        Animated.timing(overlayOpacity, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [isVisible, order]);
-
-  // Notification de message ou d'appel touchée : sa page s'ouvre SOUS la sheet, qui se ferme.
-  useEffect(() => {
-    if (isVisible && /^\/(chat|call)\//.test(pathname)) onClose();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [opened]);
+
+  // Notification ou lien touché : sa page s'ouvrirait SOUS la sheet, qui se ferme.
+  useSheetToClose(opened, onClose);
 
   // Onglet devenu invisible (autre commande, statut changé) : retour à Livraison.
   useEffect(() => {

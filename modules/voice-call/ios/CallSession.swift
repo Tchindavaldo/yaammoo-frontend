@@ -52,6 +52,7 @@ final class CallSession: CallEngineEvents {
 
   func startOutgoing() {
     begin(.outgoing)
+    sync()
     prepareAudio()
     system.startOutgoing(call.uuid, name: CallText.caller(call, config)) { [weak self] accepted in
       // Refuse par iOS : l'appel continue sur notre ecran, l'app ouvre le son elle-meme.
@@ -70,9 +71,14 @@ final class CallSession: CallEngineEvents {
     begin(.incoming)
     limitRinging(call.ringSeconds)
     system.reportIncoming(call.uuid, name: CallText.caller(call, config)) { [weak self] error in
-      if error != nil, let self {
-        // Ne pas deranger : ce telephone ne sonne pas, un autre du meme compte le peut encore.
-        self.finish(CallEnd.noAnswer, notify: self.call.exclusive)
+      if let self {
+        if error == nil {
+          // L'appelant ne lit « Ca sonne » que si ce telephone sonne vraiment.
+          self.sync()
+        } else {
+          // Ne pas deranger : ce telephone ne sonne pas, un autre du meme compte le peut encore.
+          self.finish(CallEnd.noAnswer, notify: self.call.exclusive)
+        }
       }
       reported()
     }
@@ -90,7 +96,6 @@ final class CallSession: CallEngineEvents {
       }
     }
     update { $0.phase = phase }
-    sync()
   }
 
   // MARK: - Gestes
@@ -196,6 +201,7 @@ final class CallSession: CallEngineEvents {
 
   /** Dit au serveur que ce telephone suit l'appel, et lit l'etat de l'autre. */
   private func sync() {
+    guard snapshot.isActive else { return }
     let phase: String
     switch snapshot.phase {
     case .connected: phase = "connected"

@@ -431,7 +431,7 @@ avec la sheet : interdit ; `"fade"` seul fait apparaître la sheet en fondu :
 interdit aussi. Seule une page plein écran (Modal non transparente, ex.
 `LegalReadSheet`) peut glisser. Détail : `architecture/blur-safe-area.md`.
 
-## R29 — Fin de travail : DEMANDE de fusion dans `dev` (OBLIGATOIRE)
+## R29 — Fin de travail : branche et fusion dans `dev` (OBLIGATOIRE)
 
 Dès qu'un travail est fini sur une branche de travail (`feature/…`, `debug/…`,
 branche de session), on **ne s'arrête pas** sur cette branche en silence :
@@ -442,16 +442,13 @@ branche de session), on **ne s'arrête pas** sur cette branche en silence :
    sur `feature/<sujet>` ou `debug/<sujet>`. Bloqué par
    `.claude/hooks/no-claude-branch.sh` (PreToolUse Bash : création, bascule ou
    push d'une branche `claude/…` refusés), même si l'environnement en impose une.
-2. **Demander la fusion avec l'outil `AskUserQuestion`** (boutons Valider /
-   Refuser), jamais par un simple message texte : l'utilisateur clique, on agit.
-3. **Valider** = fusion de la branche dans `dev` + push de `dev`, une seule fois.
-   **Refuser** = rien n'est fusionné, et on le dit en 1 phrase.
-4. Ne jamais laisser croire qu'un travail est dans `dev` s'il n'y est pas.
+2. **Fusion dans `dev` seulement quand l'utilisateur la demande.** Pas de demande
+   de fusion automatique en fin de tour (hook `ask-merge-before-stop.sh` retiré le
+   25/12/2026 : il se déclenchait à tort).
+3. Ne jamais laisser croire qu'un travail est dans `dev` s'il n'y est pas : dire en
+   1 phrase sur quelle branche il se trouve.
 
-**Appliqué par le harness** : `.claude/hooks/ask-merge-before-stop.sh` (hook
-`Stop`) bloque la fin du tour tant que la branche a des commits absents de
-`origin/dev` **qui changent des fichiers** (de simples commits de fusion ne
-comptent pas), et exige la demande `AskUserQuestion`. Règle identique côté backend (R25).
+Règle identique côté backend (R25).
 
 ## R30 — Language: English + correction of the user's message (MANDATORY)
 

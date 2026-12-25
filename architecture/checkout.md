@@ -71,7 +71,7 @@ comptés une fois, total recalculé par `computeCheckoutPrices`.
 |---|---|---|
 | `quantity` | number | Quantité commandée |
 | `selectedPriceIndex` | number | Index du prix sélectionné (taille) |
-| `selectedPackaging` | Embalage[] | Extras sélectionnés |
+| `selectedPackaging` | Embalage[] | Extras sélectionnés. À l'ouverture d'un plat (home), les extras `auto: true` du menu (emballage des boutiques relais, posé par le backend) sont déjà cochés ; le client peut les décocher. Panier : la sélection de la commande |
 | `selectedDrinks` | Boisson[] | Boissons sélectionnées |
 | `drinkQuantities` | Record<string, number> | Quantités par boisson |
 | `delivery` | Livraison | Objet livraison complet (dont `delivery.bonusCode: string \| null` — code bonus vérifié appliqué) |

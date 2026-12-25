@@ -62,6 +62,21 @@ export const useCheckout =(menu: Menu | null, initialOrder?: any | null, onChang
 
   const { availablePackaging, availableDrinks } = useCheckoutOptions(menu, selectedPriceIndex, setSelectedPackaging);
 
+  // Emballage coché d'avance (`auto`) tant que le client n'a pas touché aux extras.
+  // Commande du panier : sa propre sélection, jamais remplacée.
+  const packagingTouched = useRef(false);
+  const [resetCount, setResetCount] = useState(0);
+  const chooseMode = !initialOrder;
+  useEffect(() => {
+    if (!chooseMode || packagingTouched.current) return;
+    const auto = availablePackaging.filter((p: Embalage) => p.auto);
+    setSelectedPackaging((prev) => (auto.length === 0 && prev.length === 0 ? prev : auto));
+  }, [availablePackaging, chooseMode, resetCount]);
+  const choosePackaging = useCallback<typeof setSelectedPackaging>((next) => {
+    packagingTouched.current = true;
+    setSelectedPackaging(next);
+  }, []);
+
   // Heures par défaut si la boutique n'en a pas configuré
   const defaultHours = ["12:00", "13:00", "14:00", "18:00", "19:00", "20:00"];
 
@@ -78,6 +93,8 @@ export const useCheckout =(menu: Menu | null, initialOrder?: any | null, onChang
     setQuantity(1);
     setSelectedPriceIndex(1);
     setSelectedPackaging([]);
+    packagingTouched.current = false;
+    setResetCount((n) => n + 1);
     setSelectedDrinks([]);
     setDrinkQuantities({});
     setDelivery(new Livraison(true, 0, "standard"));
@@ -426,7 +443,7 @@ export const useCheckout =(menu: Menu | null, initialOrder?: any | null, onChang
     selectedPriceIndex,
     setSelectedPriceIndex,
     selectedPackaging,
-    setSelectedPackaging,
+    setSelectedPackaging: choosePackaging,
     selectedDrinks,
     setSelectedDrinks,
     drinkQuantities,

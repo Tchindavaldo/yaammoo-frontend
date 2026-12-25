@@ -110,10 +110,10 @@ export function setupHttp() {
         console.log(
           `[net] ECHEC code=${error.code} msg=${error.message} url=${error.config?.url}`,
         );
-        // Aucune reponse serveur = le lien ne porte pas. On bascule hors-ligne
-        // immediatement, sans attendre la sonde periodique : les requetes
-        // suivantes sont alors rejetees d'entree au lieu de rester pendantes.
-        reportNetworkFailure();
+        // Aucune reponse serveur : le lien est verifie tout de suite, sans
+        // attendre la sonde periodique. Une requete annulee par l'app elle-meme
+        // (delai du chat, abandon) ne dit rien du reseau.
+        if (!axios.isCancel(error)) reportNetworkFailure();
       }
       return Promise.reject(error);
     },

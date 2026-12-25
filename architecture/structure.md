@@ -319,14 +319,12 @@ src/
     │                           #   bonusWalletEvents (transactions, bonus, wallet), logEvent
     ├── socketTelemetry.ts      # Transitions socket → Sentry (voir socket-events-client.md)
     ├── openPage.ts             # Page demandee de l'exterieur (push touchee, lien d'appel) : attend les onglets si l'app etait fermee
-    ├── network.ts              # Connectivité réelle (NetInfo) — lue par setupHttp. Web : sonde en no-cors (Cloudflare sans CORS → faux « hors ligne »). Retour réseau → `useRefetchOnReconnect` (src/hooks) recharge commandes, notifications, marchand, livreur, wallets avec loader ; la home recharge si erreur ou liste vide
+    ├── networkProbe.ts         # Sonde Internet à 3 cibles (Cloudflare, puis Google et notre backend) : une réponse suffit, « hors ligne » exige l'échec de toutes. Web : no-cors
+    ├── network.ts              # Connectivité réelle — lue par setupHttp. NetInfo ne tranche que la coupure matérielle, networkProbe le reste. Une requête échouée déclenche une sonde (jamais le bandeau à elle seule), une requête annulée est ignorée. Retour réseau → `useRefetchOnReconnect` (src/hooks) recharge commandes, notifications, marchand, livreur, wallets avec loader ; la home recharge si erreur ou liste vide
     ├── audio/useVoiceNote.ts   # Notes vocales sur expo-audio : useVoiceNoteRecorder / useVoiceNotePlayer
     ├── audio/callAudio.ts      # Le son appartient a l'appel en cours : a consulter avant de lire ou d'enregistrer (calls.md)
     ├── audio/uploadVoiceNote.ts # Envoi de la note vocale (/image/upload, folder=voiceNotes) -> URL publique mise dans delivery.voiceNoteUri
     │   (src/components/BlurTarget.tsx — BlurScope / BlurTarget, INERTES : Android ne floute plus, cf. blur-safe-area.md)
-    │                           # Sonde pointée sur le backend (/settings/app-version) :
-    │                           # par défaut NetInfo interroge l'origine de la page, donc
-    │                           # Metro en dev web, ce qui relançait un bundle à chaque ping
     ├── otaTelemetry.ts         # Suivi des mises à jour OTA → Sentry
     └── useOtaUpdates.ts        # Mises a jour OTA expo-updates (voir http-versioning.md)
                                 #   Carte « Mise a jour telechargee / Application a jour » :

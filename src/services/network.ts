@@ -1,6 +1,7 @@
 import NetInfo from "@react-native-community/netinfo";
-import { AppState, Platform } from "react-native";
+import { AppState } from "react-native";
 import { trackNetState } from "./netTelemetry";
+import { IS_WEB, PROBE_URL, probeInternet } from "./networkProbe";
 import { isSplashHidden } from "@/src/hooks/useHideSplash";
 
 /**
@@ -148,44 +149,11 @@ export function onNetworkRestored(listener: () => void): () => void {
   return () => restoreListeners.delete(listener);
 }
 
-/**
- * Cible des sondes : l'endpoint de detection de portail captif de Cloudflare.
- * Reponse 204, sans corps, servie par un CDN mondial.
- *
- * Mesure comparative depuis le reseau de dev (3 tirs chacun) : Cloudflare
- * 0,43-0,49 s · gstatic 0,53-0,55 s · captive.apple 1,0-1,1 s ·
- * apple.com/library/test 1,2-3,5 s. Cloudflare est le plus rapide ET le plus
- * regulier — la regularite compte autant que la vitesse, puisqu'un seuil fixe
- * tranche sur ce delai.
- *
- * ⚠️ On ne sonde PAS le backend yaammoo. Il est heberge sur Fly.io, qui endort
- * les machines : un demarrage a froid prend plusieurs secondes et la sonde
- * concluait « pas de reseau » alors que la connexion etait parfaite — elle
- * avortait alors toutes les requetes du boot. Et un backend en panne aurait
- * affiche « pas de connexion » a des utilisateurs parfaitement connectes.
- * La question posee ici est « Internet repond-il ? », pas « mon serveur
- * repond-il ? ».
- *
- * ⚠️ Il faut aussi une adresse EXPLICITE pour NetInfo : par defaut il sonde
- * l'origine de la page — en dev web, Metro lui-meme (`localhost:8081`). Chaque
- * sonde relancait alors un bundle, qui faisait echouer la suivante, d'ou un
- * rebundle infini et des reconnexions socket en rafale.
- */
-const PROBE_URL = "https://cp.cloudflare.com/generate_204";
-
-/**
- * ⚠️ WEB : `cp.cloudflare.com` n'envoie aucun en-tete CORS. Le navigateur
- * rejette donc la sonde (« CORS error ») alors que le reseau marche, et l'app
- * affichait « Pas de connexion Internet » a tort. Sur le web on sonde en
- * `no-cors` : reponse opaque (statut illisible), mais la promesse n'est
- * resolue QUE si le serveur a repondu — un vrai echec reseau la rejette.
- * La sonde interne de NetInfo (qui lit le statut) y est coupee.
- */
-const IS_WEB = Platform.OS === "web";
-
 /** Demarre l'ecoute. Appele une seule fois au boot, depuis `setupHttp`. */
 export function startNetworkWatch() {
   NetInfo.configure({
+    // ⚠️ Adresse EXPLICITE obligatoire : par defaut NetInfo sonde l'origine de la
+    // page — en dev web, Metro lui-meme, d'ou un rebundle infini.
     reachabilityUrl: PROBE_URL,
     // La sonde ne lit pas le corps : le code HTTP suffit a trancher.
     // `generate_204` repond 204, pas 200.
@@ -223,9 +191,9 @@ export function startNetworkWatch() {
       settled = false;
       startProbeLoop(PROBE_FAST_MS);
       probe();
-    } else if (state.isInternetReachable === false) {
-      next = false;
     } else {
+      // ⚠️ `isInternetReachable: false` n'est pas cru non plus : il ne vient que
+      // de Cloudflare. Notre sonde, a plusieurs cibles, tranche.
       probe();
     }
 
@@ -290,25 +258,13 @@ function probe() {
   // donc aucun verdict n'etait jamais rendu et `isOnline()` laissait partir des
   // requetes qui restaient pendantes — splash fige alors que le reseau marchait.
   // Une requete faite ici est tranchee par nous, dans un delai que l'on maitrise.
-  const controller = new AbortController();
-  const killer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
-
-  void fetch(PROBE_URL, {
-    method: "GET",
-    signal: controller.signal,
-    // Le cache masquerait une coupure en rejouant une reponse deja recue.
-    cache: "no-store",
-    // Web : reponse opaque, resolue seulement si le serveur a repondu.
-    ...(IS_WEB && { mode: "no-cors" as const }),
-  })
-    .then((response) =>
-      // ⚠️ 204 exige : un forfait epuise redirige vers le portail operateur,
-      // qui repond 200 — `response.ok` y voyait a tort une connexion valide.
-      settle(IS_WEB ? true : response.status === 204),
-    )
-    .catch(() => settle(false))
+  //
+  // Deja hors ligne : delai plus long. Sur un lien lent, 3 s ne suffisent pas
+  // toujours a ouvrir une connexion HTTPS, et le bandeau ne partait jamais.
+  const timeout = reachable === false ? PROBE_RECOVERY_TIMEOUT_MS : PROBE_TIMEOUT_MS;
+  void probeInternet(timeout)
+    .then(settle)
     .finally(() => {
-      clearTimeout(killer);
       probing = false;
     });
 }
@@ -347,7 +303,7 @@ function settle(next: boolean) {
   // indefiniment quand le backend etait injoignable (socket en `connect_error`
   // en boucle) alors que le reseau, lui, repondait parfaitement.
   settled = true;
-  if (next) startProbeLoop(PROBE_IDLE_MS);
+  startProbeLoop(next ? PROBE_IDLE_MS : PROBE_FAST_MS);
 
   if (next === reachable) return;
 
@@ -387,6 +343,9 @@ const PROBE_FAST_MS = 2 * 1000;
  * un reveil de radio ou un DNS lent, court pour que le verdict tombe vite.
  */
 const PROBE_TIMEOUT_MS = 3 * 1000;
+
+/** Meme delai une fois hors ligne, ou seul le retour du lien est attendu. */
+const PROBE_RECOVERY_TIMEOUT_MS = 6 * 1000;
 
 /**
  * Cadence de filet, socket connecte.
@@ -450,17 +409,12 @@ export function reportSocketDisconnected() {
 }
 
 /**
- * Bascule l'etat hors-ligne depuis un ECHEC REEL de requete applicative.
+ * Une requete applicative a echoue sans reponse : on sonde TOUT DE SUITE.
  *
- * ⚠️ C'est la detection la plus rapide dont on dispose, et elle vaut pour le
- * WiFi comme pour les donnees mobiles : quand la pile reseau rend la main sans
- * reponse (connexion refusee, reset de l'operateur sur data epuisee, DNS qui ne
- * resout pas), le lien est mort A CET INSTANT. Attendre que la sonde
- * periodique de NetInfo le confirme faisait perdre plusieurs secondes pendant
- * lesquelles l'app continuait a lancer des requetes vouees a l'echec.
- *
- * NetInfo reste la source qui annonce le RETOUR du reseau ; cette fonction ne
- * fait que constater la coupure plus tot.
+ * ⚠️ Un echec seul ne prouve pas la coupure (serveur injoignable, connexion
+ * recyclee) : il affichait le bandeau et avortait toutes les autres requetes
+ * alors qu'Internet marchait. Il compte comme un premier echec : une seule sonde
+ * ratee derriere suffit a declarer la coupure.
  */
 export function reportNetworkFailure() {
   if (reachable === false) return;
@@ -470,14 +424,9 @@ export function reportNetworkFailure() {
   // bandeau « pas de connexion » bref au retour dans l'app. La sonde reste seule
   // juge dans ce cas.
   if (AppState.currentState !== "active") return;
-  console.log("[net] coupure detectee par echec de requete");
-  reachable = false;
-  settled = true;
-  emitState("echec-requete");
-  // On redemande un verdict : si c'etait un faux positif (serveur momentanement
-  // injoignable alors que le lien est bon), la sonde remet `reachable` a true et
-  // declenche `onNetworkRestored`.
-  void NetInfo.refresh().catch(() => {});
+  console.log("[net] echec de requete, verification du lien");
+  failures = Math.max(failures, FAILURES_BEFORE_OFFLINE - 1);
+  probe();
 }
 
 /** `true` si une requete reseau a une chance d'aboutir. */

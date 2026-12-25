@@ -22,7 +22,7 @@ export const useCheckoutOptions = (
       if (menu && (menu as any).extra && Array.isArray((menu as any).extra)) {
         return (menu as any).extra
           .filter((e: any) => e.name && e.name !== 'Aucun')
-          .map((e: any) => new Embalage(e.name, (extrasAtRaw && e.rawPrice != null ? e.rawPrice : e.prix) || 0, e.rawPrice));
+          .map((e: any) => new Embalage(e.name, (extrasAtRaw && e.rawPrice != null ? e.rawPrice : e.prix) || 0, e.rawPrice, e.auto === true));
       }
       return [new Embalage("Sac plastique", 100), new Embalage("Gamelle", 150)];
     },

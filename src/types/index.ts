@@ -16,6 +16,8 @@ export class Embalage {
     // Prix brut (hors marge) fourni par le backend sur l'extra du menu,
     // renvoyé tel quel dans le payload order.
     public rawPrice?: number,
+    // Extra coché d'avance (emballage d'une boutique relais, posé par le backend).
+    public auto?: boolean,
   ) {}
 }
 

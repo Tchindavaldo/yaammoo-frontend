@@ -87,7 +87,7 @@ modules/home-list/                  # Module Expo local (autolinking : ./modules
     ├── HomeListView+Reveal.swift   # Révélation : délégués des cellules, porte bannière + 1re boutique, `resetReveal` / `pump` (retour sur « Tout »)
     ├── HLShopCell.swift            # Rangee : en-tete + cartes horizontales, revelation groupee (8 s max)
     ├── HLMenuCardCell.swift        # Carte 7/4/5 + les 2 lignes SOUS la carte (ItemMeta) + squelettes
-    ├── HLMerchantHeaderView.swift  # Avatar, nom, « Ouvert », chips, etoiles
+    ├── HLMerchantHeaderView.swift  # Avatar 64 (en-tete 72 de haut, HLTheme ; code natif : jamais par OTA), nom, « Ouvert », chips, etoiles
     ├── HLCardBottoms.swift         # Zones basses (v7), barres floutees (v4 stock, v5 livraison)
     ├── HLAere.swift                # Design aere (prop `homeDesign`) : zones basses 4/5/7, lignes sous la carte, couleurs DS
     ├── HLBlurBar.swift             # Flou des barres v4/v5 : systeme (`live`) ou photo floutee d'avance (`baked`)

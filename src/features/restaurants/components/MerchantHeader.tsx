@@ -156,7 +156,7 @@ export const MerchantHeader: React.FC<MerchantHeaderProps> = ({
     <>
       <View style={styles.left}>
         <View style={styles.avatarContainer}>
-          <ShopSkeleton radius={16} animating={!skeletonGone} />
+          <ShopSkeleton radius={32} animating={!skeletonGone} />
         </View>
         <View style={styles.nameSkeleton}>
           <ShopSkeleton radius={6} animating={!skeletonGone} />
@@ -316,9 +316,9 @@ const styles = StyleSheet.create({
     gap: Theme.spacing.sm,
   },
   avatarContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: Theme.colors.gray[100],

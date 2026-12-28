@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { CardVariantProps, SKELETON_SIZES } from "../config";
-import { DELIVERY_ETA, feeText, isStockLow, stockParts, stockRatio } from "./labels";
+import { DELIVERY_ETA, feeText, isStockLow, ratingTextV7, stockPartsV7, stockRatio } from "./labels";
 import { t, useLanguage } from "@/src/i18n";
 
 /**
@@ -19,7 +19,7 @@ const SIZE = SKELETON_SIZES[7];
 
 export const CardV7Aere: React.FC<CardVariantProps> = ({ menu, onPress, isLast, stock, price }) => {
   useLanguage();
-  const { value, unit } = stockParts(stock);
+  const { value, unit } = stockPartsV7(stock, (menu as any)?.votes ?? 0);
   return (
     <TouchableOpacity
       style={[
@@ -81,9 +81,13 @@ export const V7AereMeta: React.FC<{
       </Text>
       <View style={styles.flex} />
       <Ionicons name="star" size={11} color={DS.star} />
-      {/* Sans avis : « Nouveau », jamais une note inventee. */}
-      <Text style={[styles.metaText, { color: DS.ink }]}>{votes > 0 ? rating : t("Nouveau")}</Text>
-      {votes > 0 ? <Text style={styles.metaMuted}>({votes})</Text> : null}
+      {/* Sans avis : etoile seule, « Nouveau » est en bas de la photo. */}
+      {votes > 0 ? (
+        <>
+          <Text style={[styles.metaText, { color: DS.ink }]}>{ratingTextV7(rating, votes)}</Text>
+          <Text style={styles.metaMuted}>({votes})</Text>
+        </>
+      ) : null}
     </View>
     <Text style={styles.metaText} numberOfLines={1}>
       {t("Livraison")}{" "}

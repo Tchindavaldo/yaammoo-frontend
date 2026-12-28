@@ -2,7 +2,7 @@ import SDWebImage
 import UIKit
 
 /**
- En-tete d'une rangee boutique (`MerchantHeader.tsx`) : avatar 32, nom +
+ En-tete d'une rangee boutique (`MerchantHeader.tsx`) : avatar 64, nom +
  « Ouvert », puis a droite les chips commandes/avis au-dessus de 5 etoiles.
 
  Le contenu reel et son squelette sont superposes ; la revelation ne joue que
@@ -30,11 +30,13 @@ final class HLMerchantHeaderView: UIView {
   // Sous la note : « Livraison 13h » / « Livraison express » ; vide = rien.
   private let aereDelivery = UILabel()
 
-  private let avatarSkeleton = HLSkeletonView(radius: 16)
+  private let avatarSkeleton = HLSkeletonView(radius: HLMerchantHeaderView.avatarSize.width / 2)
   private let nameSkeleton = HLSkeletonView(radius: 6)
   private let ratingSkeleton = HLSkeletonView(radius: 6)
 
-  static let avatarSize = CGSize(width: 32, height: 32)
+  static let avatarSize = CGSize(width: 64, height: 64)
+  /** Debut du nom / statut : avatar + gap 8. */
+  private static let textX = avatarSize.width + 8
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -43,7 +45,7 @@ final class HLMerchantHeaderView: UIView {
     addSubview(skeleton)
     skeleton.isUserInteractionEnabled = false
 
-    avatarRing.layer.cornerRadius = 16
+    avatarRing.layer.cornerRadius = Self.avatarSize.width / 2
     avatarRing.layer.borderWidth = 1
     avatarRing.layer.borderColor = HLColor.gray100.cgColor
     avatarRing.clipsToBounds = true
@@ -167,16 +169,16 @@ final class HLMerchantHeaderView: UIView {
     let cy = h / 2
 
     // Gauche : avatar + nom / statut (gap 8).
-    avatarRing.frame = CGRect(x: 0, y: cy - 16, width: 32, height: 32)
+    avatarRing.frame = CGRect(origin: CGPoint(x: 0, y: cy - Self.avatarSize.height / 2), size: Self.avatarSize)
     avatar.frame = avatarRing.bounds
     let nameSize = nameLabel.sizeThatFits(CGSize(width: 120, height: 20))
     let nameH = ceil(nameSize.height)
     let statusH: CGFloat = 12
     let blockTop = cy - (nameH + 1 + statusH) / 2
-    nameLabel.frame = CGRect(x: 40, y: blockTop, width: min(120, ceil(nameSize.width)), height: nameH)
-    statusDot.frame = CGRect(x: 40, y: blockTop + nameH + 1 + (statusH - 6) / 2, width: 6, height: 6)
+    nameLabel.frame = CGRect(x: Self.textX, y: blockTop, width: min(120, ceil(nameSize.width)), height: nameH)
+    statusDot.frame = CGRect(x: Self.textX, y: blockTop + nameH + 1 + (statusH - 6) / 2, width: 6, height: 6)
     let statusW = ceil(statusLabel.sizeThatFits(.zero).width)
-    statusLabel.frame = CGRect(x: 50, y: blockTop + nameH + 1, width: statusW, height: statusH)
+    statusLabel.frame = CGRect(x: Self.textX + 10, y: blockTop + nameH + 1, width: statusW, height: statusH)
 
     // Droite : chips (paddingH 5, paddingV 2, gap 4) puis etoiles (gap 3).
     let chipH: CGFloat = 18
@@ -207,7 +209,7 @@ final class HLMerchantHeaderView: UIView {
 
     // Squelette : memes emplacements (avatar, nom 110x14, note 82x14).
     avatarSkeleton.frame = avatarRing.frame
-    nameSkeleton.frame = CGRect(x: 40, y: cy - 7, width: 110, height: 14)
+    nameSkeleton.frame = CGRect(x: Self.textX, y: cy - 7, width: 110, height: 14)
     ratingSkeleton.frame = CGRect(x: bounds.width - 82, y: cy - 7, width: 82, height: 14)
   }
 }

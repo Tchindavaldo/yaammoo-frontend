@@ -9,7 +9,7 @@ import android.view.ViewOutlineProvider
 
 /**
  En-tete d'une rangee boutique (`MerchantHeader.tsx`, `HLMerchantHeaderView.swift`) :
- avatar 32, nom + « Ouvert », puis a droite les chips commandes/avis au-dessus
+ avatar 64, nom + « Ouvert », puis a droite les chips commandes/avis au-dessus
  de 5 etoiles.
 
  Contenu reel et squelette superposes ; la revelation ne joue que sur leurs
@@ -36,7 +36,7 @@ class HLMerchantHeaderView(context: Context) : HLBox(context) {
   // Sous la note : « Livraison 13h » / « Livraison express » ; vide = rien.
   private val aereDelivery = HLLabel(context)
 
-  private val avatarSkeleton = HLSkeletonView(context, 16f)
+  private val avatarSkeleton = HLSkeletonView(context, AVATAR / 2)
   private val nameSkeleton = HLSkeletonView(context, 6f)
   private val ratingSkeleton = HLSkeletonView(context, 6f)
 
@@ -74,8 +74,8 @@ class HLMerchantHeaderView(context: Context) : HLBox(context) {
     skeleton.onPlace = { w, h ->
       val cy = h / 2f
       // Memes emplacements : avatar, nom 110x14, note 82x14.
-      avatarSkeleton.frame(0f, cy - 16f, 32f, 32f)
-      nameSkeleton.frame(40f, cy - 7f, 110f, 14f)
+      avatarSkeleton.frame(0f, cy - AVATAR / 2, AVATAR, AVATAR)
+      nameSkeleton.frame(TEXT_X, cy - 7f, 110f, 14f)
       ratingSkeleton.frame(w - 82f, cy - 7f, 82f, 14f)
     }
   }
@@ -83,14 +83,14 @@ class HLMerchantHeaderView(context: Context) : HLBox(context) {
   private fun placeContent(w: Float, h: Float) {
     val cy = h / 2f
     // Gauche : avatar + nom / statut (gap 8).
-    avatar.frame(0f, cy - 16f, 32f, 32f)
-    avatarRing.frame(0f, cy - 16f, 32f, 32f)
+    avatar.frame(0f, cy - AVATAR / 2, AVATAR, AVATAR)
+    avatarRing.frame(0f, cy - AVATAR / 2, AVATAR, AVATAR)
     val nameH = nameLabel.lineHeight()
     val statusH = 12f
     val blockTop = cy - (nameH + 1f + statusH) / 2f
-    nameLabel.frame(40f, blockTop, minOf(120f, nameLabel.textWidth()), nameH)
-    statusDot.frame(40f, blockTop + nameH + 1f + (statusH - 6f) / 2f, 6f, 6f)
-    statusLabel.frame(50f, blockTop + nameH + 1f, statusLabel.textWidth(), statusH)
+    nameLabel.frame(TEXT_X, blockTop, minOf(120f, nameLabel.textWidth()), nameH)
+    statusDot.frame(TEXT_X, blockTop + nameH + 1f + (statusH - 6f) / 2f, 6f, 6f)
+    statusLabel.frame(TEXT_X + 10f, blockTop + nameH + 1f, statusLabel.textWidth(), statusH)
 
     // Droite : chips (paddingH 5, paddingV 2, gap 4) puis etoiles (gap 3).
     val chipH = 18f
@@ -192,6 +192,8 @@ class HLMerchantHeaderView(context: Context) : HLBox(context) {
   }
 
   companion object {
-    const val AVATAR = 32f
+    const val AVATAR = 64f
+    /** Debut du nom / statut : avatar + gap 8. */
+    private const val TEXT_X = AVATAR + 8f
   }
 }

@@ -114,8 +114,8 @@ enum HLLayout {
   static let rowTop: CGFloat = 4
   /** `marginBottom: Theme.design.marginBottom` sous la rangee. */
   static let rowBottom: CGFloat = 20
-  /** MerchantHeader : paddingVertical 4 + contenu 38 + paddingVertical 4. */
-  static let headerHeight: CGFloat = 46
+  /** MerchantHeader : paddingVertical 4 + avatar 64 + paddingVertical 4. */
+  static let headerHeight: CGFloat = 72
   /** `marginBottom: 2` sous le header. */
   static let headerGap: CGFloat = 2
   /** ItemMeta : paddingTop 8 + titre 16 + gap 3 + ligne 16 (+ 1 de marge). */

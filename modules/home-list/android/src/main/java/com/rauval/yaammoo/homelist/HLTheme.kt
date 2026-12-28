@@ -119,8 +119,8 @@ object HLLayout {
   const val rowTop = 4f
   /** `marginBottom: Theme.design.marginBottom` sous la rangee. */
   const val rowBottom = 20f
-  /** MerchantHeader : paddingVertical 4 + contenu 38 + paddingVertical 4. */
-  const val headerHeight = 46f
+  /** MerchantHeader : paddingVertical 4 + avatar 64 + paddingVertical 4. */
+  const val headerHeight = 72f
   /** `marginBottom: 2` sous le header. */
   const val headerGap = 2f
   /** ItemMeta : paddingTop 8 + titre 16 + gap 3 + ligne 16 (+ 1 de marge). */

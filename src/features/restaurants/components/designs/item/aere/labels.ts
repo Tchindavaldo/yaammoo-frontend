@@ -32,6 +32,24 @@ export const stockParts = (stock: number) => {
     : { value: `${stock}`, unit: t("{{a}} dispo", { a: unit }) };
 };
 
+/** Au-dela, « Nouveau » ne tient plus sur la ligne de stock (130 px utiles). */
+const NEW_STOCK_MAX = 999;
+
+/**
+ * Carte 7 (150 px) : un plat sans avis porte « Nouveau » en bas de la photo,
+ * apres le stock (« 20 plats dispo · Nouveau »), et l'etoile reste seule a cote
+ * du nom, qui n'est plus coupe. Des le premier avis, « Nouveau » disparait.
+ * Stock bas ou epuise : l'alerte garde toute la ligne.
+ */
+export const stockPartsV7 = (stock: number, votes: number) => {
+  const parts = stockParts(stock);
+  if (votes > 0 || isStockLow(stock) || stock > NEW_STOCK_MAX) return parts;
+  return { ...parts, unit: `${parts.unit} · ${t("Nouveau")}` };
+};
+
+/** Carte 7 : note a droite de l'etoile, rien (etoile seule) sans avis. */
+export const ratingTextV7 = (rating: number, votes: number) => (votes > 0 ? String(rating) : "");
+
 export const stockLabel = (stock: number) => {
   const { value, unit } = stockParts(stock);
   return unit ? `${value} ${unit}` : value;

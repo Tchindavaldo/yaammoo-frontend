@@ -1,12 +1,13 @@
 import { Image } from "react-native";
 import type { CategoryListDish, CategoryListRow } from "@/modules/home-list/category";
-import { getLanguage, t as tr } from "@/src/i18n";
+import { getLanguage } from "@/src/i18n";
 import { FEE_FREE, shopDeliveryFeeLabel } from "../utils/shopDeliveryFee";
 import {
   DELIVERY_ETA,
   feeText,
   isStockLow,
-  stockParts,
+  ratingTextV7,
+  stockPartsV7,
   stockRatio,
 } from "../components/designs/item/aere/labels";
 import { dishIdOf, type DishGridRow, type GridDish } from "./dishGrid";
@@ -26,15 +27,16 @@ const toDish = (d: GridDish): CategoryListDish => {
   // Livraison reelle de la boutique du plat : offerte, ou son tarif le moins cher.
   const fee = shopDeliveryFeeLabel(d.shop);
   const stock = Math.round(m?.stock ?? 0);
-  const { value, unit } = stockParts(stock);
+  const votes = Math.round(m?.votes ?? 0);
+  const { value, unit } = stockPartsV7(stock, votes);
   return {
     id: dishIdOf(d),
     title: m?.titre ?? "",
     image: m?.image || null,
     fallbackImage: FALLBACK_IMAGE,
     price: `${m?.prix1 ?? 0} F`,
-    rating: (m?.votes ?? 0) > 0 ? String(m?.rating ?? 0) : tr("Nouveau"),
-    votes: Math.round(m?.votes ?? 0),
+    rating: ratingTextV7(m?.rating ?? 0, votes),
+    votes,
     stockValue: value,
     stockUnit: unit,
     stockLow: isStockLow(stock),

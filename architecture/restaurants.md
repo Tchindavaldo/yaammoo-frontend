@@ -195,6 +195,12 @@ modules/home-list/                  # Module Expo local (autolinking : ./modules
   « 4.5/5 ») sont calculés en JS par `aere/labels.ts` et envoyés dans chaque
   menu : le natif n'a aucune règle. Une build antérieure ignore ces champs et
   garde le design actuel.
+- **« Nouveau » sur la carte 7** (home, grille, tabs catégorie) : plat sans avis =
+  étoile seule à droite du nom et « Nouveau » après le stock, en bas de la photo
+  (« 20 plats dispo · Nouveau ») ; dès le premier avis, « Nouveau » disparaît et la
+  note passe à droite de l'étoile. Stock bas, épuisé ou > 999 : pas de « Nouveau »
+  (la ligne fait 130 px). Tout en JS (`stockPartsV7`, `ratingTextV7`), aucune build.
+  Cartes 4 et 5 : « Nouveau » reste à côté de l'étoile.
 - **Réglages ajustables par OTA** : `ICON_ROLES` (rôle lu par le Swift -> nom
   Ionicons) et `FONTS` (nom PostScript par graisse, `null` = police système) :
   le Swift ne fixe ni icône ni police.

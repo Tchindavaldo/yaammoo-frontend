@@ -26,7 +26,9 @@ import {
   DELIVERY_ETA,
   feeText,
   isStockLow,
+  ratingTextV7,
   stockParts,
+  stockPartsV7,
   stockRatio,
 } from "./designs/item/aere/labels";
 import { fontFor } from "@/src/theme/fonts";
@@ -139,6 +141,7 @@ const toRow = (
   // Rangee grille (home filtre par categorie) : 2 plats de boutiques
   // differentes, design natif `HL_GRID` (8), cartes V7.
   const design = f?.gridRow ? GRID_DESIGN : designNumberFor(ff.designIndex);
+  const isV7 = design === 7 || design === GRID_DESIGN;
   // Livraison reelle de la boutique : offerte, ou son tarif le moins cher.
   const fee = shopDeliveryFeeLabel(ff);
   const feeOf = (m: any) => (f?.gridRow && m?.__shop ? shopDeliveryFeeLabel(m.__shop) : fee);
@@ -146,17 +149,19 @@ const toRow = (
   const cardOf = (m: any, i: number, id: string, qty: number) => {
     const fee = feeOf(m);
     const stock = Math.round(m?.stock ?? 0);
-    const { value, unit } = stockParts(stock);
+    const votes = Math.round(m?.votes ?? 0);
+    // Carte 7 : « Nouveau » passe sur la ligne de stock, etoile seule en haut.
+    const { value, unit } = isV7 ? stockPartsV7(stock, votes) : stockParts(stock);
     return {
       id,
       // Raccourci : « Plat x2 », prix indicatif × quantité (le checkout recalcule).
       title: qty > 1 ? `${m?.titre ?? ""} x${qty}` : m?.titre ?? "",
       image: m?.image || null,
-      fallbackImage: fallbackFor(design === GRID_DESIGN ? 7 : design, i),
+      fallbackImage: fallbackFor(isV7 ? 7 : design, i),
       price: `${(m?.prix1 ?? 0) * qty} F`,
       stock,
-      rating: (m?.votes ?? 0) > 0 ? String(m?.rating ?? 0) : tr("Nouveau"),
-      votes: Math.round(m?.votes ?? 0),
+      rating: isV7 ? ratingTextV7(m?.rating ?? 0, votes) : votes > 0 ? String(m?.rating ?? 0) : tr("Nouveau"),
+      votes,
       feeLabel: fee,
       metaFeeLabel: fee === FEE_FREE ? tr("gratuite") : fee,
       // Design aere : memes libelles que la liste JS (`aere/labels.ts`).

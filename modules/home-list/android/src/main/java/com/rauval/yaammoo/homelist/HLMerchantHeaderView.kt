@@ -9,7 +9,7 @@ import android.view.ViewOutlineProvider
 
 /**
  En-tete d'une rangee boutique (`MerchantHeader.tsx`, `HLMerchantHeaderView.swift`) :
- avatar 64, nom + « Ouvert », puis a droite les chips commandes/avis au-dessus
+ logo (`HLLayout.avatarSize`), nom + « Ouvert », puis a droite les chips commandes/avis au-dessus
  de 5 etoiles.
 
  Contenu reel et squelette superposes ; la revelation ne joue que sur leurs
@@ -192,8 +192,8 @@ class HLMerchantHeaderView(context: Context) : HLBox(context) {
   }
 
   companion object {
-    const val AVATAR = 64f
+    val AVATAR: Float get() = HLLayout.avatarSize
     /** Debut du nom / statut : avatar + gap 8. */
-    private const val TEXT_X = AVATAR + 8f
+    private val TEXT_X: Float get() = AVATAR + 8f
   }
 }

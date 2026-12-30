@@ -78,6 +78,12 @@ public final class HomeListModule: Module {
         HLDesign.aere = design == "aere"
       }
 
+      // Diametre du logo de l'en-tete boutique (OTA). Recu au montage, avant
+      // la creation des cellules ; la hauteur d'en-tete en decoule.
+      Prop("shopAvatarSize") { (_: HomeListView, size: Double) in
+        HLLayout.avatarSize = CGFloat(min(max(size, 24), 96))
+      }
+
       OnViewDidUpdateProps { (view: HomeListView) in
         view.applyProps()
       }

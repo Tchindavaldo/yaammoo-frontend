@@ -70,9 +70,13 @@ export function useSettingsSubScreens(isSignedIn: boolean) {
     setVisible((v) => ({ ...v, [screen]: true }));
   }, []);
   const close = useCallback(
-    (screen: SettingsSubScreen) =>
-      setVisible((v) => ({ ...v, [screen]: false })),
-    [],
+    (screen: SettingsSubScreen) => {
+      setVisible((v) => ({ ...v, [screen]: false }));
+      // Demande effacée : sinon le même lien touché plus tard (bannière bonus du
+      // home) ne changerait pas `section` et n'ouvrirait plus la sous-page.
+      navigation.setParams({ section: undefined } as never);
+    },
+    [navigation],
   );
 
   // Mode invité : après déconnexion/suppression, settings n'est PLUS démonté

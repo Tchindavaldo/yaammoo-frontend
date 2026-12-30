@@ -2,7 +2,7 @@ import SDWebImage
 import UIKit
 
 /**
- En-tete d'une rangee boutique (`MerchantHeader.tsx`) : avatar 64, nom +
+ En-tete d'une rangee boutique (`MerchantHeader.tsx`) : logo (`HLLayout.avatarSize`), nom +
  « Ouvert », puis a droite les chips commandes/avis au-dessus de 5 etoiles.
 
  Le contenu reel et son squelette sont superposes ; la revelation ne joue que
@@ -34,9 +34,9 @@ final class HLMerchantHeaderView: UIView {
   private let nameSkeleton = HLSkeletonView(radius: 6)
   private let ratingSkeleton = HLSkeletonView(radius: 6)
 
-  static let avatarSize = CGSize(width: 64, height: 64)
+  static var avatarSize: CGSize { CGSize(width: HLLayout.avatarSize, height: HLLayout.avatarSize) }
   /** Debut du nom / statut : avatar + gap 8. */
-  private static let textX = avatarSize.width + 8
+  private static var textX: CGFloat { HLLayout.avatarSize + 8 }
 
   override init(frame: CGRect) {
     super.init(frame: frame)

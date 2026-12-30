@@ -52,6 +52,13 @@ export const CARD_BOTTOM_STYLE: string = "blur2"; // "blur" | "blur2" | "v7"
 export const HOME_DESIGN: string = "aere"; // "actuel" | "aere"
 export const IS_AERE = HOME_DESIGN === "aere";
 
+/**
+ * Diametre du logo dans l'en-tete de boutique du home (24 a 96). SEULE valeur a
+ * changer : transmise a la liste native (prop `shopAvatarSize`), donc reglable
+ * par OTA ; la hauteur de l'en-tete suit.
+ */
+export const SHOP_AVATAR_SIZE = 45;
+
 /** Fonds du variant 5 : un poster different par menu, en boucle sur l'index. */
 export const V5_BACKGROUNDS = [
   require("@/assets/images/background/pop-chicken-poster.jpg"),

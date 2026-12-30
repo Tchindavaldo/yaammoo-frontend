@@ -133,6 +133,11 @@ export type HomeListViewProps = ViewProps & {
    */
   homeDesign: HomeListDesign;
   /**
+   * Diametre du logo de l'en-tete boutique (24 a 96), recu au montage. Ignore
+   * par une build anterieure, qui garde son logo de 64.
+   */
+  shopAvatarSize: number;
+  /**
    * Rangees sous l'ecran creees au repos avant le premier scroll, en ecrans
    * de hauteur (0 = coupe). Ignore par une build qui ne l'embarque pas.
    */

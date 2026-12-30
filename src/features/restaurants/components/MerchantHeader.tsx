@@ -8,7 +8,7 @@ import { ShopSkeleton } from './ShopSkeleton';
 import { useShopReveal, REVEAL_MS } from '../context/ShopRevealContext';
 import { DS } from "@/src/theme/ds";
 import { formatDistanceKm } from "@/src/utils/formatDistance";
-import { IS_AERE } from "./designs/item/config";
+import { IS_AERE, SHOP_AVATAR_SIZE } from "./designs/item/config";
 import { useShopDeliveryLabel, shortestDeliveryMinutes } from "../utils/deliveryUtils";
 import { t, useLanguage } from "@/src/i18n";
 
@@ -156,7 +156,7 @@ export const MerchantHeader: React.FC<MerchantHeaderProps> = ({
     <>
       <View style={styles.left}>
         <View style={styles.avatarContainer}>
-          <ShopSkeleton radius={32} animating={!skeletonGone} />
+          <ShopSkeleton radius={SHOP_AVATAR_SIZE / 2}animating={!skeletonGone} />
         </View>
         <View style={styles.nameSkeleton}>
           <ShopSkeleton radius={6} animating={!skeletonGone} />
@@ -316,9 +316,9 @@ const styles = StyleSheet.create({
     gap: Theme.spacing.sm,
   },
   avatarContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: SHOP_AVATAR_SIZE,
+    height: SHOP_AVATAR_SIZE,
+    borderRadius: SHOP_AVATAR_SIZE / 2,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: Theme.colors.gray[100],

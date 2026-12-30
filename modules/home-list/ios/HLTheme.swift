@@ -114,8 +114,12 @@ enum HLLayout {
   static let rowTop: CGFloat = 4
   /** `marginBottom: Theme.design.marginBottom` sous la rangee. */
   static let rowBottom: CGFloat = 20
-  /** MerchantHeader : paddingVertical 4 + avatar 64 + paddingVertical 4. */
-  static let headerHeight: CGFloat = 72
+  /** Diametre du logo de l'en-tete : prop `shopAvatarSize` (changeable par OTA). */
+  static var avatarSize: CGFloat = 45
+  /** Place minimale des textes de l'en-tete, quand le logo est plus petit. */
+  static let headerMinContent: CGFloat = 40
+  /** MerchantHeader : paddingVertical 4 + logo (ou textes) + paddingVertical 4. */
+  static var headerHeight: CGFloat { max(avatarSize, headerMinContent) + 8 }
   /** `marginBottom: 2` sous le header. */
   static let headerGap: CGFloat = 2
   /** ItemMeta : paddingTop 8 + titre 16 + gap 3 + ligne 16 (+ 1 de marge). */

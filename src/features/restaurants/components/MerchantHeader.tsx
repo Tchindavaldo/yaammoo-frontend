@@ -156,7 +156,7 @@ export const MerchantHeader: React.FC<MerchantHeaderProps> = ({
     <>
       <View style={styles.left}>
         <View style={styles.avatarContainer}>
-          <ShopSkeleton radius={SHOP_AVATAR_SIZE / 2}animating={!skeletonGone} />
+          <ShopSkeleton radius={SHOP_AVATAR_SIZE / 2} animating={!skeletonGone} />
         </View>
         <View style={styles.nameSkeleton}>
           <ShopSkeleton radius={6} animating={!skeletonGone} />

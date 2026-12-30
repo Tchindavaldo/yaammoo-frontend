@@ -42,6 +42,8 @@ suppression, déconnexion) :
   `my-applications` → Mes demandes · `bonus` → Bonus. L'onglet d'ouverture de
   Personnel est exposé par le hook (`staffTab`).
   Chaque nouvelle valeur est traitée une seule fois (ajustement pendant le rendu).
+  Fermer une sous-page efface `section` : le même lien touché plus tard (ex. une
+  bannière bonus du home) la rouvre.
 - **Tap sur l'onglet** : tout est refermé et le param `section` est effacé.
 - **Déconnexion** : les modals logout / suppression sont refermés ; leur loader
   et leur saisie vivent dans le modal, démonté par l'early-return `GuestGate`.

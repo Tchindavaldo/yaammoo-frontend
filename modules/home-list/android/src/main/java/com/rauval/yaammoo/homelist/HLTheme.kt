@@ -119,8 +119,12 @@ object HLLayout {
   const val rowTop = 4f
   /** `marginBottom: Theme.design.marginBottom` sous la rangee. */
   const val rowBottom = 20f
-  /** MerchantHeader : paddingVertical 4 + avatar 64 + paddingVertical 4. */
-  const val headerHeight = 72f
+  /** Diametre du logo de l'en-tete : prop `shopAvatarSize` (changeable par OTA). */
+  var avatarSize = 45f
+  /** Place minimale des textes de l'en-tete, quand le logo est plus petit. */
+  const val headerMinContent = 40f
+  /** MerchantHeader : paddingVertical 4 + logo (ou textes) + paddingVertical 4. */
+  val headerHeight: Float get() = maxOf(avatarSize, headerMinContent) + 8f
   /** `marginBottom: 2` sous le header. */
   const val headerGap = 2f
   /** ItemMeta : paddingTop 8 + titre 16 + gap 3 + ligne 16 (+ 1 de marge). */

@@ -24,8 +24,9 @@ state `banners: AppBanner[]` (défaut `[]` si absent). Il est exposé via
 ## Comportement au clic
 
 - `type='bonus'` → on navigue vers `/(tabs)/settings?section=bonus`, ce qui ouvre
-  la sheet `UserBonusSheet` (par le `useEffect` sur `section` de `settings.tsx`).
-  Le `targetId` du banner correspond à l'id du bonus, mis en avant dans la sheet.
+  la sheet `UserBonusSheet` (`useSettingsSubScreens`, lien `?section=`). Toute la
+  bannière est cliquable ; fermer la sheet efface `section`, donc chaque appui la rouvre.
+  Le `targetId` du banner correspond à l'id du bonus ; l'app ne le lit pas.
 - `type='none'` → aucun action (`TouchableOpacity` désactivé).
 
 ## Absence de bannière

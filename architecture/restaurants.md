@@ -87,7 +87,7 @@ modules/home-list/                  # Module Expo local (autolinking : ./modules
     ├── HomeListView+Reveal.swift   # Révélation : délégués des cellules, porte bannière + 1re boutique, `resetReveal` / `pump` (retour sur « Tout »)
     ├── HLShopCell.swift            # Rangee : en-tete + cartes horizontales, revelation groupee (8 s max)
     ├── HLMenuCardCell.swift        # Carte 7/4/5 + les 2 lignes SOUS la carte (ItemMeta) + squelettes
-    ├── HLMerchantHeaderView.swift  # Avatar 64 (en-tete 72 de haut, HLTheme ; code natif : jamais par OTA), nom, « Ouvert », chips, etoiles
+    ├── HLMerchantHeaderView.swift  # Logo (taille = prop `shopAvatarSize`, OTA ; hauteur d'en-tete calculee dans HLTheme), nom, « Ouvert », chips, etoiles
     ├── HLCardBottoms.swift         # Zones basses (v7), barres floutees (v4 stock, v5 livraison)
     ├── HLAere.swift                # Design aere (prop `homeDesign`) : zones basses 4/5/7, lignes sous la carte, couleurs DS
     ├── HLBlurBar.swift             # Flou des barres v4/v5 : systeme (`live`) ou photo floutee d'avance (`baked`)
@@ -188,6 +188,11 @@ modules/home-list/                  # Module Expo local (autolinking : ./modules
   d'après part avec. Valeur de secours (premier lancement, clé absente ou
   invalide) : `HOME_CLIENT_SETTINGS_FALLBACK` (10 boutiques, 1200 px), dans
   `utils/homeClientSettings.ts`. Taille plafonnée à 50 (`MAX_SERVER_LIMIT`).
+- **Taille du logo d'en-tête (`shopAvatarSize`, OTA)** : `SHOP_AVATAR_SIZE` de
+  `item/config.ts` (45, bornes natives 24 à 96), seule valeur à changer ; lue par
+  les listes natives iOS / Android et par `MerchantHeader`. Hauteur d'en-tête =
+  max(logo, 40) + 8 : sous 40, ce sont les textes qui la fixent. Une build
+  antérieure à cette prop l'ignore et garde 64.
 - **Design des cartes (`homeDesign`, OTA)** : `HOME_DESIGN` de `item/config.ts`
   (`"actuel"` | `"aere"`) part en prop ; lu au montage avant les cellules
   (`HLDesign.aere`, iOS et Android), donc appliqué au lancement suivant une

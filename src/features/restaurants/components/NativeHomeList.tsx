@@ -20,7 +20,7 @@ import React, {
   useState,
 } from "react";
 import { AppState, Dimensions, Image, StyleSheet } from "react-native";
-import { HOME_DESIGN, V4_BACKGROUNDS, V5_BACKGROUNDS } from "./designs/item/config";
+import { HOME_DESIGN, SHOP_AVATAR_SIZE, V4_BACKGROUNDS, V5_BACKGROUNDS } from "./designs/item/config";
 import { FEE_FREE, shopDeliveryFeeLabel } from "../utils/shopDeliveryFee";
 import {
   DELIVERY_ETA,
@@ -457,6 +457,7 @@ export const NativeHomeList: React.FC<Props> = ({
       cardBlurMode={CARD_BLUR_MODE}
       bannerAutoplay={BANNER_AUTOPLAY}
       homeDesign={HOME_DESIGN === "aere" ? "aere" : "actuel"}
+      shopAvatarSize={SHOP_AVATAR_SIZE}
       preheatScreens={PREHEAT_SCREENS}
       onMenuPress={handleMenuPress}
       onBannerPress={handleBannerPress}

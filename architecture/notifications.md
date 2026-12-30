@@ -348,6 +348,7 @@ uni**, uniquement app fermee.
 **`src/features/notifications/components/NotificationDetailSheet.tsx`**
 - Bottom sheet modal ultra-minimaliste (backdrop semi-opaque + sheet blanc arrondi).
 - Layout : handle discret → ligne top (date + titre à gauche, chip "Voir la commande" à droite si orderAction) → message complet.
+- Message sélectionnable ; type `Bonus` : liens `https://` touchables (lien de connexion Netflix). Jamais pour une annonce de boutique.
 - Pas de bouton "Fermer" — tap backdrop ferme. Pas d'icône ronde, pas de cadre sur l'action.
 - Chip "Voir la commande" (pilule primary-tintée) apparaît uniquement si notif liée à une commande (`orderId` ou type `order_*`).
 - Tap chip → ferme sheet + `router.push(route)` via `getNotificationRoute`.

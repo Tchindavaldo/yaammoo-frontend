@@ -167,6 +167,7 @@ const ClaimRowSlideBase: React.FC<ClaimRowSlideProps> = ({
     hasFastFoodId: !!bonus.fastFoodId,
     progress: p,
     description: bonus.description,
+    accessEndsAt: cred ? bonus.expiresAt : null,
   };
   const claimIcon = claimIconOf(textFlags, !!cred);
   const claimTitle = claimTitleOf(textFlags);

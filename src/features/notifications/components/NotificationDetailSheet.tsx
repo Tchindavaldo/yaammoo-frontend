@@ -1,7 +1,7 @@
 "use no memo"; // langue a chaud : le React Compiler figerait les textes t() (cf. architecture/i18n.md)
 import { GlobalToastHost } from "@/src/components/GlobalToastHost";
 import React, { useEffect, useRef } from 'react';
-import { Animated, Modal, View, Text, StyleSheet, Pressable } from 'react-native';
+import { Animated, Linking, Modal, View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { useSheetAnimation } from '@/src/hooks/useSheetAnimation';
 import { useSheetToClose } from '@/src/services/openSheets';
@@ -10,6 +10,7 @@ import { useSheetSafeInsets as useSafeAreaInsets } from '@/src/hooks/usePageBott
 import { SafeAreaDebugBand } from '@/src/components/SafeAreaDebugBand';
 import { DS, Theme } from '../../../theme';
 import { Notification } from '../context/NotificationContext';
+import { showToast } from "@/src/services/globalToast";
 import { t, useLanguage } from "@/src/i18n";
 
 interface Props {
@@ -20,7 +21,13 @@ interface Props {
   onAction: (notification: Notification) => void;
 }
 
-const formatDate = (iso?: string) => {
+/** Groupe capturant : `split` garde les liens dans le resultat. */
+const LINK = /(https:\/\/\S+)/;
+
+const openLink = (url: string) =>
+  Linking.openURL(url).catch(() => showToast(t("Impossible d'ouvrir le lien."), "error"));
+
+const formatDate =(iso?: string) => {
   if (!iso) return '';
   const d = new Date(iso);
   const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
@@ -87,7 +94,16 @@ export const NotificationDetailSheet: React.FC<Props> = ({ visible, notification
               </Pressable>
             )}
           </View>
-          {!!message && <Text style={styles.message}>{message}</Text>}
+          {!!message && (
+            <Text style={styles.message} selectable>
+              {/* Bonus (Netflix) : lien touchable. Jamais pour un texte ecrit par une boutique. */}
+              {notification.type === 'Bonus' ? message.split(LINK).map((part, i) =>
+                part.startsWith('https://') ? (
+                  <Text key={i} style={styles.link} onPress={() => openLink(part)}>{part}</Text>
+                ) : part,
+              ) : message}
+            </Text>
+          )}
           {!!notification.imageUrl && (
             <Image
               source={{ uri: notification.imageUrl }}
@@ -151,6 +167,10 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: Theme.colors.gray[700],
     marginBottom: 8,
+  },
+  link: {
+    color: DS.accent,
+    textDecorationLine: 'underline',
   },
   image: {
     width: '100%',

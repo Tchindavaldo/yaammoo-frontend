@@ -33,5 +33,20 @@
   "Votre réponse : commande reçue.": "Votre réponse : commande reçue.",
   "Votre réponse : commande pas reçue.": "Votre réponse : commande pas reçue.",
   "Oui, reçue": "Oui, reçue",
-  "Non": "Non"
+  "Non": "Non",
+  "Itinéraire": "Itinéraire",
+  "À récupérer": "À récupérer",
+  "À livrer": "À livrer",
+  "Récupérée": "Récupérée",
+  "Restaurant": "Restaurant",
+  "Arrivée": "Arrivée",
+  "Vers {{a}}": "Vers {{a}}",
+  "{{a}} min": "{{a}} min",
+  "{{a}}, arrivée à {{b}}": "{{a}}, arrivée à {{b}}",
+  "Ouvrir dans Google Maps": "Ouvrir dans Google Maps",
+  "Recentrer la carte": "Recentrer la carte",
+  "Agrandir la carte": "Agrandir la carte",
+  "Autoriser ma position": "Autoriser ma position",
+  "La position du restaurant n'est pas encore renseignée.": "La position du restaurant n'est pas encore renseignée.",
+  "La position du client n'est pas encore connue.": "La position du client n'est pas encore connue."
 }

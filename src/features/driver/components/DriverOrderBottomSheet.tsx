@@ -21,14 +21,16 @@ import { t, useLanguage } from "@/src/i18n";
 import { useSheetToClose } from "@/src/services/openSheets";
 import type { Commande } from "@/src/types";
 import { CommandesTab } from "../../merchant/components/MerchantOrderCommandesTab";
-import { LivraisonTab } from "../../merchant/components/MerchantOrderLivraisonTab";
 import { MontantTab } from "../../merchant/components/MerchantOrderMontantTab";
 import { buildUser } from "../../merchant/utils/merchantOrderSheetData";
 import { orderGroupKey } from "../../merchant/utils/orderGroupKey";
+import { useDriverStops } from "../hooks/useDriverStops";
 import { DriverContactTab } from "./DriverContactTab";
+import { DriverDeliveryTab } from "./DriverDeliveryTab";
 import { SHEET_HEIGHT, styles } from "./DriverOrderBottomSheet.styles";
 import { DriverOrderSheetHeader } from "./DriverOrderSheetHeader";
 import { DriverOrderTabBar, type DriverOrderTab, type DriverOrderTabItem } from "./DriverOrderTabBar";
+import { DriverRouteTab } from "./DriverRouteTab";
 
 type Props = {
   order: Commande;
@@ -46,9 +48,9 @@ const IGNORED = ["pendingToBuy", "cancelByUser", "cancelByFastFood"];
 const noop = () => {};
 
 /**
- * Fiche commande du LIVREUR : ou livrer, contacter le client, quoi remettre,
- * combien. Copie dediee de la fiche marchand (R16), en lecture : ni validation
- * ni annulation. Montee seulement quand elle est ouverte (architecture/driver.md).
+ * Fiche commande du LIVREUR : ou recuperer et livrer, itineraire, contacter le
+ * client, quoi remettre, combien. Copie dediee de la fiche marchand (R16), en
+ * lecture : ni validation ni annulation. Montee seulement quand elle est ouverte (architecture/driver.md).
  */
 export function DriverOrderBottomSheet({
   order,
@@ -70,6 +72,7 @@ export function DriverOrderBottomSheet({
   );
   const current = orders[selected];
   const client = buildUser(current);
+  const { pickup, dropoff, current: stop } = useDriverStops(current, client);
 
   // ─── Fermeture : voile en fondu, sheet qui redescend, puis demontage ───────
   const [open, setOpen] = useState(true);
@@ -113,6 +116,11 @@ export function DriverOrderBottomSheet({
   const tabs = (
     [
       { key: "livraison", label: t("Livraison"), show: true },
+      {
+        key: "itineraire",
+        label: t("Itinéraire"),
+        show: !!stop && !IGNORED.includes(current.status),
+      },
       {
         key: "contact",
         label: t("Contact"),
@@ -174,6 +182,9 @@ export function DriverOrderBottomSheet({
       );
     }
     if (tab === "montant") return <MontantTab orders={amountOrders} />;
+    if (tab === "itineraire" && stop) {
+      return <DriverRouteTab key={`${current.id}-${stop.kind}`} stop={stop} />;
+    }
     return (
       <ScrollView
         key={tab}
@@ -191,7 +202,12 @@ export function DriverOrderBottomSheet({
         ) : tab === "livreur" ? (
           <DriverInfoTab order={current} allowRating={false} />
         ) : (
-          <LivraisonTab user={client} />
+          <DriverDeliveryTab
+            client={client}
+            pickup={pickup}
+            dropoff={dropoff}
+            onRoute={() => setWanted("itineraire")}
+          />
         )}
       </ScrollView>
     );

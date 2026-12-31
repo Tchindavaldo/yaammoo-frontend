@@ -369,7 +369,8 @@ assurés par `withAck`, déjà en place sur le handler. Structure :
 Le payload traverse `applyClaimPayload` (`useBonus.ts`) qui affecte
 `rewardCredentials` en bloc : aucun champ à déclarer côté flux de données.
 
-Quand des identifiants sont livrés, `BonusClaimRow` affiche deux boutons :
+Quand des identifiants sont livrés, la ligne dit combien de jours il reste (`expiresAt`, fin réelle
+donnée par le backend, `readyDesc` dans `claimRowText.ts`) et `BonusClaimRow` affiche deux boutons :
 **Profil** (outlined, seulement si `profile` existe) et **Compte** (plein). Ils
 ouvrent `BonusCredentialsSheet` sur des contenus **disjoints**, via la prop
 `section` :

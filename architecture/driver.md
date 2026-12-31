@@ -64,6 +64,8 @@ src/features/driver/
     ├── DriverOrderCard.tsx      # carte (Lancer / Terminer ou Scanner / badge "Livré" / détails)
     ├── DriverOrderBottomSheet.tsx # fiche d'une commande (+ .styles.ts, .web.tsx) : voir « Fiche commande »
     ├── DriverOrderSheetHeader.tsx · DriverOrderTabBar.tsx # en-tête (chips du groupe) · onglets (point orange)
+    ├── DriverDeliveryTab.tsx · DriverDeliverySteps.tsx · DriverVoiceNote.tsx # onglet « Livraison »
+    ├── DriverRouteTab.tsx · DriverRouteMap(.native).tsx · DriverRouteFullMap.tsx # onglet « Itinéraire »
     ├── DriverContactTab.tsx     # onglet « Contact » : appeler le client, lui écrire
     └── DriverCardQrScanner.tsx  # copie R16 de orders/DeliveryQrScanner : bouton « Scanner » de la carte
 app/(tabs)/driver.tsx           # route conservée mais HORS navbar (href: null permanent)
@@ -86,10 +88,26 @@ l'en-tête.
 | Onglet | Visible |
 |---|---|
 | Livraison | toujours |
+| **Itinéraire** | tant que la commande n'est pas livrée |
 | **Contact** | commande en route (`canWriteAbout`), ou message du client non lu (point orange) |
 | Commande | toujours |
 | Montant | 2 commandes ou plus dans le même groupe |
 | Livreur | `delivering` ou `delivered` (bouton de scan du QR) |
+
+**Livraison** : bloc « À récupérer » (boutique) puis « À livrer » (client), l'arrêt en cours en
+orange avec un bouton qui ouvre l'onglet Itinéraire ; dessous, créneau, téléphone, note, message
+vocal. La récupération n'a pas de statut propre : « Lancer » (`delivering`) vaut « Récupérée ».
+
+**Itinéraire** : du téléphone du livreur (`useMyPosition`, permission demandée sur la carte si elle
+manque) à l'arrêt en cours, tracé par `useTrackingRoute` (partagé avec le suivi client). Un tap
+agrandit la carte (plein écran, déplaçable, recentrer). « Google Maps » ouvre la navigation ;
+sans position connue, la recherche se fait par nom et adresse (`utils/openGoogleMaps.ts`).
+Arrêts construits par `utils/driverStops.ts` + `useDriverStops` : boutique = `pickup` de
+`GET /driver/tracking/:orderId` (position de `fastfoods.latitude/longitude`), client = coordonnées
+de l'adresse si la commande en porte, sinon sa dernière position connue (`destination`).
+
+**Barre d'onglets** : jamais de défilement. Dès cinq onglets, ils se répartissent sur la largeur
+et le texte se réduit (`DriverOrderTabBar`) ; le point orange est hors du flux.
 
 **Contact** : « Appeler » (par internet, pendant la course seulement — [calls.md](./calls.md)) et
 « Message » (texte ou note vocale — [chat-livreur-client.md](./chat-livreur-client.md)). La fiche

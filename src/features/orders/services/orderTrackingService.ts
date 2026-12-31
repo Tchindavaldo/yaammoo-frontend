@@ -18,6 +18,15 @@ export interface DriverPosition extends LatLng {
   capturedAt: string;
 }
 
+/** Boutique ou recuperer la commande : renvoyee au livreur seulement. */
+export interface OrderPickup {
+  name: string | null;
+  address: string | null;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
 export interface OrderTracking {
   orderId: string;
   status: string;
@@ -25,6 +34,7 @@ export interface OrderTracking {
   driver: DriverPosition | null;
   /** Dernière position connue du client (la commande n'a qu'une adresse texte). */
   destination: (LatLng & { capturedAt?: string }) | null;
+  pickup?: OrderPickup | null;
 }
 
 /**

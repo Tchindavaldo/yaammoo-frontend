@@ -1,8 +1,8 @@
 import { Platform, StyleSheet } from "react-native";
 import { DS } from "@/src/theme/ds";
 
-/** Meme hauteur que la fiche marchand : la sheet ne change pas de taille d'un onglet a l'autre. */
-export const SHEET_HEIGHT = Platform.OS === "android" ? 490 : 450;
+/** Une seule hauteur : la sheet ne change pas de taille d'un onglet a l'autre (carte de l'itineraire). */
+export const SHEET_HEIGHT = Platform.OS === "android" ? 510 : 495;
 
 /** Largeur moyenne d'une puce et de son ecart : sert au compteur « +N ». */
 export const CHIP_STEP = 58;
@@ -82,13 +82,16 @@ export const styles = StyleSheet.create({
   },
   chipMoreText: { fontSize: 10, fontWeight: "800", color: DS.accent },
 
-  tabs: { flexGrow: 0, borderBottomWidth: 1, borderColor: DS.gray100 },
-  tabsContent: { flexDirection: "row", paddingHorizontal: 20 },
-  tab: {
+  tabs: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginRight: 24,
+    gap: 18,
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    borderColor: DS.gray100,
+  },
+  /** Cinq onglets ou plus : repartis sur la largeur, tous visibles sans defiler. */
+  tabsTight: { gap: 0, justifyContent: "space-between", paddingHorizontal: 16 },
+  tab: {
     paddingVertical: 12,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
@@ -96,7 +99,16 @@ export const styles = StyleSheet.create({
   tabActive: { borderBottomColor: DS.ink },
   tabText: { fontSize: 14, fontWeight: "600", color: DS.faint },
   tabTextActive: { color: DS.ink },
-  tabDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: DS.accent },
+  /** Hors du flux : le point ne prend pas de place entre les onglets. */
+  tabDot: {
+    position: "absolute",
+    top: 9,
+    right: -6,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: DS.accent,
+  },
 
   content: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
 });

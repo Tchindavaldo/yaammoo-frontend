@@ -1611,5 +1611,19 @@
   "Votre livraison": "Your delivery",
   "Vous êtes déjà en appel.": "You are already on a call.",
   "Ça sonne…": "Ringing…",
-  "Écouteurs": "Headphones"
+  "Écouteurs": "Headphones",
+  "Itinéraire": "Route",
+  "À récupérer": "To pick up",
+  "À livrer": "To deliver",
+  "Récupérée": "Picked up",
+  "Restaurant": "Restaurant",
+  "Arrivée": "Arrival",
+  "Vers {{a}}": "To {{a}}",
+  "{{a}}, arrivée à {{b}}": "{{a}}, arriving at {{b}}",
+  "Ouvrir dans Google Maps": "Open in Google Maps",
+  "Recentrer la carte": "Recenter the map",
+  "Agrandir la carte": "Enlarge the map",
+  "Autoriser ma position": "Allow my location",
+  "La position du restaurant n'est pas encore renseignée.": "The restaurant location is not set yet.",
+  "La position du client n'est pas encore connue.": "The customer location is not known yet."
 }

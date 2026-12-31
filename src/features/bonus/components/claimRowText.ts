@@ -24,7 +24,24 @@ export interface ClaimRowStateFlags {
   hasFastFoodId: boolean;
   progress: BonusProgress;
   description?: string;
+  /** Fin des accès livrés (compte Netflix…), pour dire combien de jours il reste. */
+  accessEndsAt?: string | null;
 }
+
+/** Jours restants au calendrier : 0 = dernier jour. */
+const daysLeft = (iso: string) => {
+  const end = new Date(iso).setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((end - new Date().setHours(0, 0, 0, 0)) / 86400000));
+};
+
+/** Accès livrés : « prête », puis les jours restants s'ils sont connus. */
+const readyDesc = (accessEndsAt?: string | null): string => {
+  if (!accessEndsAt || isNaN(Date.parse(accessEndsAt))) return t("Ta récompense est prête !");
+  const n = daysLeft(accessEndsAt);
+  if (n === 0) return t("Ta récompense se termine aujourd'hui.");
+  if (n === 1) return t("Ta récompense est prête ! Encore 1 jour.");
+  return t("Ta récompense est prête ! Encore {{a}} jours.", { a: n });
+};
 
 export const claimIconOf = (
   f: ClaimRowStateFlags,
@@ -81,7 +98,7 @@ export const claimDescOf = (f: ClaimRowStateFlags): string => {
   // manuellement (Netflix…), elle arrivera par socket `bonus.reward_credentials`.
   if (f.isApproved)
     return f.fieldsCount > 0
-      ? t("Ta récompense est prête !")
+      ? readyDesc(f.accessEndsAt)
       : t("Récompense en cours de préparation. Tu seras notifié dès qu'elle est prête.");
   if (f.isPending)
     return f.hasFastFoodId
